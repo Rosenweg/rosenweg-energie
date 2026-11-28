@@ -17,10 +17,15 @@ const appAngaben = RosenwegApp(
   // Farbe des Anmeldeschirms wie der Logo-Grund (assets/logo/erzeugen.sh GRUPPE);
   // neue-app.sh setzt sie aus werkzeug/logo/flutter-apps.txt
   gruppe: RosenwegGruppe.bewohner,
-  // Hoehere Farben nur, wo die App fuer diese Gruppe etwas freischaltet
-  // (docs/gruppenfarbe.md), z. B. {RosenwegGruppe.verwaltung, RosenwegGruppe.technik};
-  // dazu FARBEN in assets/logo/erzeugen.sh. neue-app.sh --farben setzt beides.
+  // Farbe nach freigeschalteter Funktion (docs/gruppenfarbe.md der Basis,
+  // Entscheid E9): blau mit STWEG-Sicht (Ausschuss/Verwaltung mit
+  // energie-monitor; Schluessel energie-stweg der API, nicht das automatische
+  // energie-monitor jeder Person mit Zaehler), gruen schon mit energie-config
+  // lesen (Technikfelder) sowie Technik/Praesident. Eigentuemer Haus 9 mit
+  // Zaehler-Technik bleiben rot.
   farbGruppen: {RosenwegGruppe.verwaltung, RosenwegGruppe.technik},
+  farbRechte: {'energie-stweg'},
+  farbRechteTechnik: {'energie-config'},
 );
 
 /// --dart-define=RW_ATTRAPPE=1: ohne Anmeldung und ohne Server, mit

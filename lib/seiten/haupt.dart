@@ -1,162 +1,203 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:rosenweg_basis/rosenweg_basis.dart';
 
-import 'eintraege.dart';
+import '../abfrage.dart';
+import '../zustand.dart';
+import 'mehr.dart';
+import 'solar.dart';
+import 'strom.dart';
+import 'zaehler.dart';
 
-/// Die App nach der Anmeldung. Das Geruest aus rosenweg_basis legt die
-/// Bereiche ([GeruestZiel]) auf dem Handy unten und am Desktop (ab 840 px,
-/// Stationen, Laptops) links als Leiste ab; der Inhalt bleibt am Desktop
-/// mittig begrenzt.
-///
-/// Hier die eigenen Bereiche eintragen. Die Vorlage zeigt drei: eine
-/// Uebersicht, "Einträge" (Bausteine Liste, Formular, Rechte – siehe
-/// eintraege.dart) und "Mein Konto" (GET /api/auth/me, als Beispiel fuer
-/// einen API-Aufruf mit Laden, Fehler und Nochmals).
-class Haupt extends StatelessWidget {
-  const Haupt({super.key, required this.sitzung});
+/// Die App nach der Anmeldung: „Strom“ (eigene Zaehler, wie „Mein Zähler“),
+/// „Solar“ (nur mit Zaehler im Haus der Anlage, Entscheid E6) und „Mehr“
+/// (Vergleich, CSV, je nach Recht Zaehler-Technik und Verwaltung).
+/// Am Handy unten, ab 840 px als Leiste links.
+class Haupt extends StatefulWidget {
+  const Haupt({super.key, required this.sitzung, this.echtzeit, this.hintergrund});
   final RosenwegSitzung sitzung;
+
+  /// Fuer Tests und die Attrappe; sonst der Broker der Anlage.
+  final EchtzeitQuelle? echtzeit;
+
+  /// Abfrage im Hintergrund beim System anmelden (main.dart); null in Tests.
+  final Future<void> Function()? hintergrund;
+
+  @override
+  State<Haupt> createState() => _HauptZustand();
+}
+
+class _HauptZustand extends State<Haupt> {
+  late final EnergieZustand _z = EnergieZustand(widget.sitzung, echtzeit: widget.echtzeit);
+  final _abos = <StreamSubscription<Object>>[];
+  String? _zielZaehler;
+
+  @override
+  void initState() {
+    super.initState();
+    _z.addListener(_zielPruefen);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.sitzung.rechte.laden().ignore();
+      _z.laden();
+      if (widget.hintergrund != null) _benachrichtigungen();
+    });
+  }
+
+  /// Benachrichtigungen (Zaehler offline, hoher Verbrauch): einrichten,
+  /// Abfrage im Hintergrund anmelden, beim ersten Mal um Erlaubnis fragen.
+  /// Nie auf geteilten Telefonen (wechselnde Personen).
+  Future<void> _benachrichtigungen() async {
+    if (widget.sitzung.geteiltesTelefon) return;
+    try {
+      await Benachrichtigung.einrichten(widget.sitzung.app);
+      _abos.add(Benachrichtigung.angetippt.listen(_ziel));
+      final z = await Benachrichtigung.startZiel();
+      if (z != null) _ziel(z);
+      await widget.hintergrund?.call();
+      final sp = await AppSpeicher.app();
+      if (await sp.lesen('erlaubnis-gefragt') != true) {
+        await sp.schreiben('erlaubnis-gefragt', true);
+        await Benachrichtigung.erlaubnisFragen();
+      }
+    } catch (e) {
+      Protokoll.schreiben('Benachrichtigungen', e);
+    }
+  }
+
+  /// Ziel einer Benachrichtigung: `zaehler/<id>`.
+  void _ziel(String ziel) {
+    final t = ziel.split('/');
+    if (t.length == 2 && t.first == 'zaehler') {
+      _zielZaehler = t[1];
+      _zielPruefen();
+    }
+  }
+
+  void _zielPruefen() {
+    final id = _zielZaehler, u = _z.uebersicht;
+    if (id == null || u == null || !mounted) return;
+    _zielZaehler = null;
+    for (final z in u.zaehler) {
+      if (z.id != id) continue;
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ZaehlerSeite(api: _z.api, live: _z.live, zaehler: z, tarif: u.tarifFuer(z.haus)),
+        ),
+      );
+    }
+  }
+
+  Future<void> _beimOeffnen() async {
+    await _z.auffrischen();
+    // Am Computer gibt es keine Abfrage des Systems: Benachrichtigungen, solange die App laeuft
+    if (!widget.sitzung.geteiltesTelefon && !HintergrundAbfrage.vomSystem && widget.hintergrund != null) {
+      await HintergrundAbfrage.einmal(widget.sitzung.app, energieAbfrage, sitzung: widget.sitzung);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final a in _abos) {
+      a.cancel();
+    }
+    _z.removeListener(_zielPruefen);
+    _z.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final app = sitzung.app;
-    return RosenwegGeruest(
-      titel: Text(app.name),
-      logo: Padding(
-        padding: const EdgeInsets.all(10),
-        // Logo in der Gruppenfarbe der Person, wechselt live (docs/gruppenfarbe.md)
-        child: FarbLogo(sitzung: sitzung, klein: true),
+    final s = widget.sitzung;
+    return BeimOeffnen(
+      pruefen: _beimOeffnen,
+      alle: const Duration(minutes: 5),
+      child: ListenableBuilder(
+        listenable: _z,
+        builder: (context, _) {
+          final logo = Padding(
+            padding: const EdgeInsets.all(10),
+            child: FarbLogo(sitzung: s, klein: true),
+          );
+          if (_z.niemand) {
+            final a = _z.offeneAnlagen;
+            return RosenwegGeruest(
+              titel: Text(s.app.name),
+              logo: logo,
+              aktionen: [_Menue(sitzung: s)],
+              inhalt: a.isEmpty
+                  ? const Center(child: Hinweis('Mit deiner Karte am Telefon anmelden, dann siehst du deinen Zähler.'))
+                  : SolarAnsicht(
+                      anlage: a.first,
+                      live: _z.live,
+                      unten: const Hinweis(
+                        'Mit deiner Karte am Telefon anmelden, dann siehst du hier auch deinen Zähler.',
+                      ),
+                    ),
+            );
+          }
+          final u = _z.uebersicht;
+          final solar = u?.eigeneAnlagen ?? const [];
+          return RosenwegGeruest(
+            titel: Text(s.app.name),
+            logo: logo,
+            aktionen: [_Menue(sitzung: s)],
+            ziele: [
+              GeruestZiel(
+                titel: 'Strom',
+                symbol: Icons.bolt_outlined,
+                gewaehltSymbol: Icons.bolt,
+                seite: (_) => StromSeite(zustand: _z),
+              ),
+              if (solar.isNotEmpty)
+                GeruestZiel(
+                  titel: 'Solar',
+                  symbol: Icons.wb_sunny_outlined,
+                  gewaehltSymbol: Icons.wb_sunny,
+                  seite: (_) => SolarAnsicht(anlage: solar.first, live: _z.live, tarif: u!.tarifFuer(solar.first.haus)),
+                ),
+              GeruestZiel(
+                titel: 'Mehr',
+                symbol: Icons.more_horiz,
+                gewaehltSymbol: Icons.more_horiz,
+                seite: (_) => MehrSeite(zustand: _z),
+              ),
+            ],
+          );
+        },
       ),
-      aktionen: [_Menue(sitzung: sitzung)],
-      ziele: [
-        GeruestZiel(
-          titel: 'Übersicht',
-          symbol: Icons.home_outlined,
-          gewaehltSymbol: Icons.home,
-          seite: (_) => UebersichtSeite(sitzung: sitzung),
-        ),
-        GeruestZiel(
-          titel: 'Einträge',
-          symbol: Icons.list_alt_outlined,
-          gewaehltSymbol: Icons.list_alt,
-          seite: (_) => EintraegeSeite(sitzung: sitzung),
-        ),
-        GeruestZiel(
-          titel: 'Mein Konto',
-          symbol: Icons.person_outline,
-          gewaehltSymbol: Icons.person,
-          seite: (_) => KontoSeite(api: sitzung.api),
-        ),
-      ],
     );
   }
 }
 
-/// Menue oben rechts: Anmeldung (echter Stand aus der Basis), Ueber, Abmelden.
-/// Auf geteilten Telefonen meldet Rosenweg Geraet ab, dann gibt es den Punkt nicht.
+/// Menue oben rechts: Anmeldung (echter Stand, "Nach Updates suchen"),
+/// Ueber, Abmelden (nicht auf geteilten Telefonen – dort meldet Rosenweg
+/// Geraet ab). Abmelden widerruft den MQTT-Zugang ([EnergieZustand]).
 class _Menue extends StatelessWidget {
   const _Menue({required this.sitzung});
   final RosenwegSitzung sitzung;
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
-        tooltip: 'Mehr',
-        onSelected: (w) async {
-          switch (w) {
-            case 'anmeldung':
-              await zeigeAnmeldung(context, sitzung);
-            case 'ueber':
-              await zeigeUeber(context, sitzung.app);
-            case 'abmelden':
-              if (await frage(context, 'Abmelden?', 'Danach musst du dich neu anmelden.', ja: 'Abmelden')) {
-                await sitzung.abmelden();
-              }
+    tooltip: 'Menü',
+    onSelected: (w) async {
+      switch (w) {
+        case 'anmeldung':
+          await zeigeAnmeldung(context, sitzung);
+        case 'ueber':
+          await zeigeUeber(context, sitzung.app);
+        case 'abmelden':
+          if (await frage(context, 'Abmelden?', 'Danach siehst du nur noch die Solaranlage.', ja: 'Abmelden')) {
+            await HintergrundAbfrage.abmelden(sitzung.app);
+            await sitzung.abmelden();
           }
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem(value: 'anmeldung', child: Text('Anmeldung: ${sitzung.name ?? 'angemeldet'}')),
-          PopupMenuItem(value: 'ueber', child: Text('Über ${sitzung.app.name}')),
-          if (!sitzung.geteiltesTelefon) const PopupMenuItem(value: 'abmelden', child: Text('Abmelden')),
-        ],
-      );
-}
-
-class UebersichtSeite extends StatelessWidget {
-  const UebersichtSeite({super.key, required this.sitzung});
-  final RosenwegSitzung sitzung;
-
-  @override
-  Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('Willkommen${sitzung.name != null ? ', ${sitzung.name}' : ''}',
-              style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text(sitzung.app.beschreibung),
-          const SizedBox(height: 16),
-          const Hinweis('Hier kommt der Inhalt der App hin. Seiten in lib/seiten/, '
-              'API-Aufrufe über sitzung.api, Vorführdaten in lib/attrappe.dart.'),
-        ],
-      );
-}
-
-/// Beispiel fuer einen API-Aufruf: laden, Fehler mit "Nochmals", Inhalt.
-class KontoSeite extends StatefulWidget {
-  const KontoSeite({super.key, required this.api});
-  final RosenwegApi api;
-
-  @override
-  State<KontoSeite> createState() => _KontoSeiteState();
-}
-
-class _KontoSeiteState extends State<KontoSeite> {
-  Map<String, dynamic>? _ich;
-  Object? _fehler;
-
-  @override
-  void initState() {
-    super.initState();
-    _laden();
-  }
-
-  Future<void> _laden() async {
-    setState(() {
-      _fehler = null;
-      _ich = null;
-    });
-    try {
-      final j = await widget.api.objekt('/api/auth/me');
-      final u = j['user'];
-      if (mounted) setState(() => _ich = u is Map<String, dynamic> ? u : j);
-    } catch (e) {
-      if (mounted) setState(() => _fehler = e);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_fehler != null) return FehlerAnzeige(text: '$_fehler', nochmals: _laden);
-    final ich = _ich;
-    if (ich == null) return const LadeAnzeige();
-    final gruppen = (ich['groups'] as List?)?.join(', ') ?? '';
-    return RefreshIndicator(
-      onRefresh: _laden,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Abschnitt(
-            titel: 'Angemeldet als',
-            symbol: Icons.badge_outlined,
-            kind: Column(
-              children: [
-                ListTile(title: const Text('Name'), subtitle: Text('${ich['name'] ?? '–'}')),
-                ListTile(title: const Text('E-Mail'), subtitle: Text('${ich['email'] ?? '–'}')),
-                if (gruppen.isNotEmpty) ListTile(title: const Text('Gruppen'), subtitle: Text(gruppen)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+      }
+    },
+    itemBuilder: (_) => [
+      PopupMenuItem(value: 'anmeldung', child: Text('Anmeldung: ${sitzung.name ?? 'angemeldet'}')),
+      PopupMenuItem(value: 'ueber', child: Text('Über ${sitzung.app.name}')),
+      if (!sitzung.geteiltesTelefon) const PopupMenuItem(value: 'abmelden', child: Text('Abmelden')),
+    ],
+  );
 }

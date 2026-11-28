@@ -22,7 +22,31 @@ Herunterladen: [www.rosenweg4303.ch/apps](https://www.rosenweg4303.ch/apps).
 
 ## Bedienung
 
-Siehe [docs/anleitung.md](docs/anleitung.md).
+Siehe [docs/anleitung.md](docs/anleitung.md). Kurz: „Strom“ (eigene Zähler wie
+„Mein Zähler“), „Solar“ (Anlage des eigenen Hauses), „Mehr“ (Vergleich, CSV,
+Zähler-Technik, Zähler verwalten). Ohne Anmeldung die Solaranlage. Widget
+„Solar jetzt“ für Android und iOS.
+
+## Daten
+
+Website `docs/energie-api.md`, Abschnitt 8 (Rosenweg/Website#202):
+
+| Was | Woher |
+|---|---|
+| Startschirm | `GET /api/energy/uebersicht` (Zähler mit Live-Wert, heute, Anlagen, Warnungen, Tarife, Rechte) |
+| Live | MQTT `energy/<haus>/<bereich>` und `energy/<anlage>/solar/*` über `RosenwegMqtt` der Basis (Zugang `POST /api/mqtt/token`, beim Abmelden `DELETE`); Rückfall HTTP alle 10 s. Allgemein-Zähler nur per HTTP (auf MQTT ohne Abzug der Unterzähler) |
+| Verlauf, CSV | `GET /api/energy/reihe/:id` (Tag: Leistung 5 min, sonst kWh je Tag) |
+| Prognose, Messwerte, Vergleich | `/projection/:id`, `/live/:id`, `/compare` |
+| Solaranlage | `GET /api/energy/anlagen` (offen), deren `live`-Pfad (`solar-live`) |
+| Kosten | `GET /api/energy/tarif?haus=` – ZEV-Tarif oder ElCom |
+| Warnungen | `GET /api/energy/warnungen` (Abfrage im Hintergrund, `lib/abfrage.dart`) |
+| Zähler-Technik | `GET /api/zaehler-technik` |
+| Zähler verwalten | `/api/energy/meters`, `/tariffs` lesen; `/api/energie-admin/*` schreiben |
+
+Rechte: `user.permissions` aus `/api/auth/me` mit den abgeleiteten Schlüsseln
+`energie-stweg` (blau) und `zaehler-technik`; Grün über `energie-config`
+(`farbRechteTechnik`, Basis #40). Nicht übernommen: `zaehler.html`, Recht
+`zähler`, `/api/zähler/daten`.
 
 ## Entwickeln
 
@@ -43,7 +67,9 @@ Vor dem Commit `pubspec_overrides.yaml` entfernen und `flutter pub get` laufen l
 |---|---|
 | `lib/app.dart` | `RosenwegApp`: Kennung `ch.rosenweg4303.energie`, Name, Logo |
 | `lib/seiten/` | die Seiten der App (`RosenwegGeruest`: Handy unten, Desktop links) |
-| `lib/attrappe.dart` | Vorführdaten statt der API (Tests, Bildschirmfotos) |
+| `lib/attrappe.dart` | Vorführdaten statt der API (Tests, Bildschirmfotos); `--dart-define=RW_ROLLE=verwaltung` bzw. `technik` |
+| `lib/live.dart`, `lib/zustand.dart` | Live-Werte (MQTT, HTTP-Rückfall), Übersicht |
+| `android/…/SolarWidget.kt`, `ios/SolarWidget/` | Widget „Solar jetzt“ (fragt die offene API selbst ab) |
 | `assets/logo/` | Logo aus dem Baukasten der Basis: `sh assets/logo/erzeugen.sh ../rosenweg-basis` |
 | `linux/paket/` | Debian-Paket (`bauen.sh`, im Bau-Container `im-container.sh`), `paket.conf` = Vorlage für os-stationen |
 | `macos/installer/` | DMG (`bauen.sh`) |

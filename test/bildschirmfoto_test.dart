@@ -15,14 +15,19 @@ import 'package:rosenweg_basis/rosenweg_basis.dart';
 import 'package:rosenweg_energie/app.dart';
 import 'package:rosenweg_energie/attrappe.dart';
 import 'package:rosenweg_energie/seiten/haupt.dart';
+import 'package:rosenweg_energie/seiten/ohne_anmeldung.dart';
 
 final ziel = Platform.environment['RW_FOTO'];
 
 Future<void> schriften() async {
   final sdk = File(Platform.resolvedExecutable).parent.parent.parent.parent.parent.parent.path;
-  final ordner = ['$sdk/artifacts/material_fonts', '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts']
-      .map(Directory.new)
-      .firstWhere((d) => d.existsSync(), orElse: () => Directory('/opt/homebrew/share/flutter/bin/cache/artifacts/material_fonts'));
+  final ordner =
+      ['$sdk/artifacts/material_fonts', '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts']
+          .map(Directory.new)
+          .firstWhere(
+            (d) => d.existsSync(),
+            orElse: () => Directory('/opt/homebrew/share/flutter/bin/cache/artifacts/material_fonts'),
+          );
   Future<void> laden(String familie, List<String> dateien) async {
     final l = FontLoader(familie);
     for (final d in dateien) {
@@ -48,25 +53,83 @@ void main() {
     if (ziel != null) await schriften();
   });
 
-  Future<void> zeigen(WidgetTester t, Size groesse, {Phase? phase}) async {
-    t.view.physicalSize = groesse * 2;
-    t.view.devicePixelRatio = 2;
-    addTearDown(t.view.reset);
-    final s = RosenwegSitzung(appAngaben, transport: Attrappe());
-    await s.starten();
-    if (phase != null) s.phase = phase;
-    await t.pumpWidget(RepaintBoundary(child: RosenwegRahmen(sitzung: s, inhalt: (_) => Haupt(sitzung: s))));
-    await t.runAsync(() => precacheImage(appAngaben.logo!, t.element(find.byType(MaterialApp))));
-    await t.runAsync(() => precacheImage(const AssetImage('assets/logo/rosenweg-energie-klein.png'), t.element(find.byType(MaterialApp))));
+  Future<void> bilder(WidgetTester t) async {
+    final c = t.element(find.byType(MaterialApp));
+    for (final f in ['', '-verwaltung', '-technik']) {
+      await t.runAsync(() => precacheImage(AssetImage('assets/logo/rosenweg-energie$f-512.png'), c));
+      await t.runAsync(() => precacheImage(AssetImage('assets/logo/rosenweg-energie$f-klein.png'), c));
+    }
     await t.pumpAndSettle();
   }
 
+  Future<void> zeigen(
+    WidgetTester t,
+    Size groesse, {
+    AttrappeRolle rolle = AttrappeRolle.bewohner,
+    String? bereich,
+  }) async {
+    t.view.physicalSize = groesse * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final a = Attrappe(rolle: rolle);
+    final s = RosenwegSitzung(appAngaben, transport: a);
+    await s.starten();
+    await t.pumpWidget(
+      RepaintBoundary(
+        key: UniqueKey(),
+        child: RosenwegRahmen(
+          sitzung: s,
+          inhalt: (_) => Haupt(sitzung: s, echtzeit: a.echtzeit()),
+        ),
+      ),
+    );
+    await bilder(t);
+    if (bereich != null) {
+      await t.tap(find.text(bereich).last);
+      await t.pumpAndSettle();
+    }
+  }
+
+  Future<void> ohneAnmeldung(WidgetTester t, Size groesse) async {
+    t.view.physicalSize = groesse * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final a = Attrappe();
+    final s = RosenwegSitzung(appAngaben, transport: a);
+    await t.pumpWidget(
+      RepaintBoundary(
+        key: UniqueKey(),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: rosenwegThema(Brightness.light, RosenwegGruppe.bewohner),
+          home: OhneAnmeldung(sitzung: s, api: RosenwegApi(a)),
+        ),
+      ),
+    );
+    await bilder(t);
+  }
+
   testWidgets('Fotos', (t) async {
-    await zeigen(t, const Size(412, 860));
+    const handy = Size(412, 900), station = Size(1280, 800);
+    await zeigen(t, handy);
     await foto(t, 'rosenweg-energie-handy.png');
-    await zeigen(t, const Size(1200, 800));
+    await t.tap(find.text('Wohnung EG links'));
+    await t.pumpAndSettle();
+    await foto(t, 'rosenweg-energie-zaehler.png');
+    await zeigen(t, handy, bereich: 'Solar');
+    await foto(t, 'rosenweg-energie-solar.png');
+    await zeigen(t, handy, rolle: AttrappeRolle.verwaltung);
+    await foto(t, 'rosenweg-energie-verwaltung.png');
+    await zeigen(t, handy, rolle: AttrappeRolle.technik, bereich: 'Mehr');
+    await foto(t, 'rosenweg-energie-technik-mehr.png');
+    await t.tap(find.text('Zähler verwalten'));
+    await t.pumpAndSettle();
+    await foto(t, 'rosenweg-energie-verwalten.png');
+    await zeigen(t, station);
     await foto(t, 'rosenweg-energie-station.png');
-    await zeigen(t, const Size(412, 860), phase: Phase.abgemeldet);
-    await foto(t, 'rosenweg-energie-anmelden.png');
+    await ohneAnmeldung(t, handy);
+    await foto(t, 'rosenweg-energie-ohne-anmeldung.png');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
   }, skip: ziel == null);
 }
