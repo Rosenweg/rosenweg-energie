@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Rosenweg Energie
+Comment=Strom live, Verbrauch, Kosten und die Solaranlage – für dein Haus am Rosenweg.
+Exec=rosenweg-energie
+# Name im Symbol-Thema (hicolor), kein Pfad.
+Icon=rosenweg-energie
+Terminal=false
+# Dateiname = GTK-Anwendungskennung (APPLICATION_ID in linux/CMakeLists.txt).
+StartupWMClass=ch.rosenweg4303.energie
+# Kategorie "Rosenweg" im Startmenue der Stationen (os-stationen 60-programme.sh)
+Categories=Office;Utility;
+Keywords=Rosenweg;

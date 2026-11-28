@@ -1,0 +1,12 @@
+{
+  "_hinweis": "Eintrag fuer das App-Register (Rosenweg/Website apps-register.json, Abschnitt 'apps', Schluessel = 'app'). Erst damit nimmt die Anlage Releases dieses Repos an. Logo: assets/logo/rosenweg-energie-192.png nach www img/apps/rosenweg-energie.png.",
+  "app": "energie",
+  "name": "Rosenweg Energie",
+  "repo": "Rosenweg/rosenweg-energie",
+  "paket": "ch.rosenweg4303.energie",
+  "logo": "/img/apps/rosenweg-energie.png",
+  "reihenfolge": 100,
+  "text": "Strom live, Verbrauch, Kosten und die Solaranlage – für dein Haus am Rosenweg.",
+  "fuer": "",
+  "technik": false
+}
