@@ -112,7 +112,7 @@ void main() {
     await ende(t);
   });
 
-  testWidgets('Technik: Zaehler verwalten, gruen; geteiltes Telefon ohne Verwaltung', (t) async {
+  testWidgets('Technik: Zaehler verwalten, gruen; geteiltes Telefon mit denselben Rechten', (t) async {
     final (s, _) = await zeigen(t, rolle: AttrappeRolle.technik);
     expect(s.farbe.value, RosenwegGruppe.technik);
     await t.tap(find.text('Mehr'));
@@ -129,9 +129,9 @@ void main() {
     await zeigen(t, rolle: AttrappeRolle.technik, geteilt: true);
     await t.tap(find.text('Mehr'));
     await t.pumpAndSettle();
-    expect(find.text('Zähler verwalten'), findsNothing);
-    expect(find.text('Zähler-Technik'), findsNothing);
-    expect(find.textContaining('keine Zählerverwaltung'), findsOneWidget);
+    expect(find.text('Zähler verwalten'), findsOneWidget);
+    expect(find.text('Zähler-Technik'), findsOneWidget);
+    expect(find.textContaining('keine Zählerverwaltung'), findsNothing);
     await ende(t);
   });
 

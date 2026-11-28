@@ -13,8 +13,7 @@ import 'verwaltung.dart';
 import 'zaehler.dart';
 
 /// „Mehr“: was Bewohner selten brauchen (Vergleich, CSV), dazu je nach Recht
-/// Zaehler-Technik und Zaehlerverwaltung – auf geteilten Telefonen nie
-/// (Entscheid E7).
+/// Zaehler-Technik und Zaehlerverwaltung (auch auf geteilten Telefonen).
 class MehrSeite extends StatelessWidget {
   const MehrSeite({super.key, required this.zustand});
   final EnergieZustand zustand;
@@ -34,7 +33,6 @@ class MehrSeite extends StatelessWidget {
     builder: (context, _) {
       final u = zustand.uebersicht;
       if (u == null) return const LadeAnzeige();
-      final geteilt = zustand.sitzung.geteiltesTelefon;
       final r = u.rechte;
       final eigeneAnlagen = u.eigeneAnlagen;
       final andereAnlagen = [
@@ -89,7 +87,7 @@ class MehrSeite extends StatelessWidget {
               ],
             ),
           ),
-          if (!geteilt && (r.zaehlerTechnik || r.verwaltenLesen)) ...[
+          if ((r.zaehlerTechnik || r.verwaltenLesen)) ...[
             const SizedBox(height: 12),
             Card(
               child: Column(
@@ -122,12 +120,6 @@ class MehrSeite extends StatelessWidget {
                     ),
                 ],
               ),
-            ),
-          ],
-          if (geteilt) ...[
-            const SizedBox(height: 12),
-            const Hinweis(
-              'Auf geteilten Telefonen gibt es keine Zählerverwaltung. Dafür die App am eigenen Gerät oder an einer Station öffnen.',
             ),
           ],
         ],
