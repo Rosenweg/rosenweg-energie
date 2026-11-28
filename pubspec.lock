@@ -857,11 +857,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: c2c62d5a6d7b8e5ff98b2fd61d9fe109cf6477cd
-      resolved-ref: c2c62d5a6d7b8e5ff98b2fd61d9fe109cf6477cd
+      ref: "v0.8.8"
+      resolved-ref: "79af9bd06494ec350a87cf149ff44f1c59b87403"
       url: "https://github.com/Rosenweg/rosenweg-basis.git"
     source: git
-    version: "0.8.2"
+    version: "0.8.8"
   rxdart:
     dependency: transitive
     description:

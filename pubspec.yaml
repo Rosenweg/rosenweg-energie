@@ -22,11 +22,7 @@ dependencies:
   rosenweg_basis:
     git:
       url: https://github.com/Rosenweg/rosenweg-basis.git
-      # bis die Tags stehen: Zweig energie-integration = Basis-PR #34 (Diagramme,
-      # Echtzeit/MQTT) + #36 (Gruppenfarbe) + #40 (farbRechteTechnik) + #42 (ohne
-      # Anmeldung, vorAbmelden, MQTT-Zugang widerrufen). Sobald der Integrator
-      # die Fassung taggt: hier den Tag eintragen.
-      ref: c2c62d5a6d7b8e5ff98b2fd61d9fe109cf6477cd
+      ref: v0.8.8
 
 dev_dependencies:
   flutter_test:
