@@ -5,8 +5,9 @@
   "repo": "Rosenweg/rosenweg-energie",
   "paket": "ch.rosenweg4303.energie",
   "logo": "/img/apps/rosenweg-energie.png",
-  "reihenfolge": 100,
+  "reihenfolge": 85,
   "text": "Strom live, Verbrauch, Kosten und die Solaranlage – für dein Haus am Rosenweg.",
-  "fuer": "",
-  "technik": false
+  "fuer": "Für alle Bewohner und Eigentümer mit Zähler; die Solaranlage auch ohne Anmeldung. Ausschuss und Verwaltung sehen die Zähler ihrer STWEG, die Technik verwaltet die Zähler.",
+  "technik": false,
+  "_notiz": "Flutter, alle Plattformen (Welle 2). Bündelt Energie-Monitor, Mein Zähler, Solaranlage live, Zähler-Technik und Zählerverwaltung. Live über MQTT (Rückfall HTTP), Widget „Solar jetzt“ (Android, iOS), kein ntfy. Rechnungen bleiben in Rosenweg ZEV."
 }

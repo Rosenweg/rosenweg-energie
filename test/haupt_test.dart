@@ -1,91 +1,215 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rosenweg_basis/rosenweg_basis.dart';
+import 'package:rosenweg_energie/abfrage.dart';
 import 'package:rosenweg_energie/app.dart';
 import 'package:rosenweg_energie/attrappe.dart';
 import 'package:rosenweg_energie/seiten/haupt.dart';
+import 'package:rosenweg_energie/seiten/ohne_anmeldung.dart';
+import 'package:rosenweg_energie/zustand.dart';
 
 void main() {
-  setUpAll(() => Protokoll.nurKonsole = true);
+  setUpAll(() {
+    Protokoll.nurKonsole = true;
+    // Desktop-Weg (wie die Tests der Basis): Abmelden ohne Kanal zu Android
+    RosenwegPlattform.plattformFuerTests = TargetPlatform.linux;
+  });
+  tearDownAll(() => RosenwegPlattform.plattformFuerTests = null);
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    Benachrichtigung.attrappe = [];
+  });
 
-  Future<Attrappe> zeigen(WidgetTester t, Size groesse) async {
-    t.view.physicalSize = groesse;
-    t.view.devicePixelRatio = 1;
+  Future<(RosenwegSitzung, Attrappe)> zeigen(
+    WidgetTester t, {
+    AttrappeRolle rolle = AttrappeRolle.bewohner,
+    bool geteilt = false,
+  }) async {
+    t.view.physicalSize = const Size(412, 900) * 2;
+    t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
+    final a = Attrappe(rolle: rolle);
+    final s = RosenwegSitzung(appAngaben, transport: a);
+    await s.starten();
+    s.geteiltesTelefon = geteilt;
+    await t.pumpWidget(
+      RosenwegRahmen(
+        sitzung: s,
+        inhalt: (_) => Haupt(sitzung: s, echtzeit: a.echtzeit()),
+      ),
+    );
+    await t.pumpAndSettle();
+    return (s, a);
+  }
+
+  Future<void> ende(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  }
+
+  testWidgets('Bewohner: eigener Zaehler gross, Solar, Mehr ohne Technik', (t) async {
+    final (s, _) = await zeigen(t);
+    expect(find.text('Wohnung EG links'), findsOneWidget);
+    expect(find.text('812 W'), findsOneWidget);
+    expect(find.text('CHF 1.56'), findsOneWidget);
+    expect(find.textContaining('Zähler der STWEG'), findsNothing);
+    expect(find.text('Solar'), findsOneWidget);
+    expect(s.farbe.value, RosenwegGruppe.bewohner);
+
+    await t.tap(find.text('Mehr'));
+    await t.pumpAndSettle();
+    expect(find.text('Zähler vergleichen'), findsOneWidget);
+    expect(find.text('Verbrauch als CSV'), findsOneWidget);
+    expect(find.text('Zähler-Technik'), findsNothing);
+    expect(find.text('Zähler verwalten'), findsNothing);
+
+    await t.tap(find.text('Solar'));
+    await t.pumpAndSettle();
+    expect(find.text('Solaranlage Rosenweg 9'), findsOneWidget);
+    expect(find.text('3.92 kW'), findsOneWidget);
+    expect(find.text('Boiler (Heizstab)'), findsOneWidget);
+    await ende(t);
+  });
+
+  testWidgets('Zaehler oeffnen: Verlauf, Prognose, Mehr mit Messwerten', (t) async {
+    await zeigen(t);
+    await t.tap(find.text('Wohnung EG links'));
+    await t.pumpAndSettle();
+    expect(find.text('Leistung jetzt'), findsOneWidget);
+    expect(find.text('Verlauf'), findsOneWidget);
+    await t.tap(find.text('Woche'));
+    await t.pumpAndSettle();
+    expect(find.text('Verbrauch je Tag, letzte 7 Tage'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Mehr'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Prognose'), findsOneWidget);
+    await t.tap(find.text('Mehr'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Phasen und Messwerte'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Phasen und Messwerte'));
+    await t.pumpAndSettle();
+    expect(find.text('Phasenverteilung'), findsOneWidget);
+    expect(find.text('18234.52 kWh'), findsOneWidget);
+    await ende(t);
+  });
+
+  testWidgets('Verwaltung: STWEG-Zaehler, Warnung, Zaehler-Technik, blau', (t) async {
+    final (s, _) = await zeigen(t, rolle: AttrappeRolle.verwaltung);
+    expect(find.text('Zähler „Wohnung 1. OG links“ ist offline'), findsOneWidget);
+    expect(find.textContaining('Rosenweg 9 · Zähler der STWEG'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(s.farbe.value, RosenwegGruppe.verwaltung);
+    await t.tap(find.text('Mehr'));
+    await t.pumpAndSettle();
+    expect(find.text('Zähler-Technik'), findsOneWidget);
+    expect(find.text('Zähler verwalten'), findsNothing);
+    await t.tap(find.text('Zähler-Technik'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('1 offline'), findsOneWidget);
+    expect(find.textContaining('Live-Werte fremder Wohnungen sind verborgen'), findsOneWidget);
+    await ende(t);
+  });
+
+  testWidgets('Technik: Zaehler verwalten, gruen; geteiltes Telefon ohne Verwaltung', (t) async {
+    final (s, _) = await zeigen(t, rolle: AttrappeRolle.technik);
+    expect(s.farbe.value, RosenwegGruppe.technik);
+    await t.tap(find.text('Mehr'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Zähler verwalten'));
+    await t.pumpAndSettle();
+    expect(find.text('Neuer Zähler'), findsOneWidget);
+    await t.tap(find.text('Wohnung EG links'));
+    await t.pumpAndSettle();
+    expect(find.text('Verbindung testen'), findsOneWidget);
+    expect(find.text('Wer diesen Zähler sieht'), findsOneWidget);
+    await ende(t);
+
+    await zeigen(t, rolle: AttrappeRolle.technik, geteilt: true);
+    await t.tap(find.text('Mehr'));
+    await t.pumpAndSettle();
+    expect(find.text('Zähler verwalten'), findsNothing);
+    expect(find.text('Zähler-Technik'), findsNothing);
+    expect(find.textContaining('keine Zählerverwaltung'), findsOneWidget);
+    await ende(t);
+  });
+
+  testWidgets('geteiltes Telefon ohne Person: nur die Solaranlage', (t) async {
+    t.view.physicalSize = const Size(412, 900) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final a = Attrappe()..erzwungen['GET /api/energy/uebersicht'] = (status: 401, json: {'error': 'Nicht angemeldet'});
+    final s = RosenwegSitzung(appAngaben, transport: a);
+    await s.starten();
+    s.geteiltesTelefon = true;
+    await t.pumpWidget(
+      RosenwegRahmen(
+        sitzung: s,
+        inhalt: (_) => Haupt(sitzung: s, echtzeit: a.echtzeit()),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Solaranlage Rosenweg 9'), findsOneWidget);
+    await t.scrollUntilVisible(
+      find.textContaining('Mit deiner Karte am Telefon anmelden'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.textContaining('Mit deiner Karte am Telefon anmelden'), findsOneWidget);
+    expect(find.text('Wohnung EG links'), findsNothing);
+    expect(find.text('Mehr'), findsNothing);
+    await ende(t);
+  });
+
+  testWidgets('ohne Anmeldung: Solaranlage und Anmelden', (t) async {
+    final a = Attrappe();
+    final s = RosenwegSitzung(appAngaben, transport: a);
+    var gewuenscht = false;
+    s.addListener(() => gewuenscht = s.anmeldungGewuenscht);
+    await t.pumpWidget(
+      MaterialApp(
+        home: OhneAnmeldung(sitzung: s, api: RosenwegApi(a)),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Solaranlage Rosenweg 9'), findsOneWidget);
+    expect(find.text('Wohin der Strom geht'), findsOneWidget);
+    expect(find.textContaining('Solartarif 20.0 Rp./kWh'), findsOneWidget);
+    await t.tap(find.text('Anmelden').first); // oben in der Leiste
+    await t.pump();
+    expect(gewuenscht, isTrue);
+    expect(a.anfragen.where((x) => x.pfad.contains('/api/mqtt')), isEmpty, reason: 'ohne Anmeldung kein MQTT-Zugang');
+    await ende(t);
+  });
+
+  test('Abmelden widerruft den MQTT-Zugang', () async {
     final a = Attrappe();
     final s = RosenwegSitzung(appAngaben, transport: a);
     await s.starten();
-    await t.pumpWidget(RosenwegRahmen(sitzung: s, inhalt: (_) => Haupt(sitzung: s)));
-    await t.pumpAndSettle();
-    return a;
-  }
-
-  testWidgets('Handy: Navigation unten, Konto laedt /api/auth/me', (t) async {
-    final a = await zeigen(t, const Size(412, 860));
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationRail), findsNothing);
-    expect(find.textContaining('Willkommen'), findsOneWidget);
-    await t.tap(find.text('Mein Konto'));
-    await t.pumpAndSettle();
-    expect(find.text('erika.muster@example.org'), findsOneWidget);
-    expect(a.anfragen.any((r) => r.pfad == '/api/auth/me'), isTrue);
+    final zugang = MqttZugang.ueberApi(s.api);
+    final z = EnergieZustand(s, echtzeit: a.echtzeit(), zugang: zugang);
+    await zugang.holen();
+    await s.abmelden();
+    expect(a.anfragen.map((x) => '${x.methode} ${x.pfad}'), contains('DELETE /api/mqtt/token'));
+    expect(a.anfragen.last.koerper, {'token': 'rwmqtt_attrappe'});
+    z.dispose();
   });
 
-  testWidgets('Einträge: Liste mit Suche, Neu nur mit Schreibrecht, Fehler der API am Feld', (t) async {
-    final a = await zeigen(t, const Size(412, 860));
-    await t.tap(find.text('Einträge'));
-    await t.pumpAndSettle();
-    expect(find.text('Velokeller aufräumen'), findsOneWidget);
-    await t.enterText(find.byType(TextField).first, 'Lampe');
-    await t.pumpAndSettle();
-    expect(find.text('Velokeller aufräumen'), findsNothing);
-    expect(find.text('Lampe im Treppenhaus ersetzen'), findsOneWidget);
-
-    await t.tap(find.text('Neu'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Speichern'));
-    await t.pumpAndSettle();
-    expect(find.text('Bitte die markierten Felder prüfen.'), findsWidgets);
-    await t.enterText(find.byType(TextFormField), 'Velokeller aufräumen');
-    await t.tap(find.text('Speichern'));
-    await t.pumpAndSettle();
-    expect(find.text('Diesen Eintrag gibt es schon.'), findsOneWidget);
-    await t.enterText(find.byType(TextFormField), 'Neue Glühbirne');
-    await t.pump();
-    await t.tap(find.text('Speichern'));
-    await t.pumpAndSettle();
-    expect(find.text('Neuer Eintrag'), findsNothing);
-    expect(a.anfragen.where((r) => r.methode == 'POST').length, 2);
-    // neu geladen; die Suche "Lampe" gilt noch
-    await t.enterText(find.byType(TextField).first, 'Glüh');
-    await t.pumpAndSettle();
-    expect(find.text('Neue Glühbirne'), findsOneWidget);
-  });
-
-  testWidgets('Desktop (Station): Leiste links', (t) async {
-    await zeigen(t, const Size(1280, 800));
-    expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
-  });
-
-  testWidgets('Fehler zeigt Nochmals und laedt neu', (t) async {
-    final a = await zeigen(t, const Size(412, 860));
-    a.erzwungen['GET /api/auth/me'] = (status: 503, json: {'error': 'Wartung'});
-    await t.tap(find.text('Mein Konto'));
-    await t.pumpAndSettle();
-    expect(find.text('Nochmals'), findsOneWidget);
-    await t.tap(find.text('Nochmals'));
-    await t.pumpAndSettle();
-    expect(find.text('erika.muster@example.org'), findsOneWidget);
-  });
-
-  test('Kennung, Ordner und Logo passen zusammen', () {
-    expect(appAngaben.kennung, matches(RegExp(r'^ch\.rosenweg4303\.[a-z][a-z0-9]*$')));
-    expect(appAngaben.ordner, startsWith('rosenweg-'));
-    expect(File('assets/logo/${appAngaben.ordner}-512.png').existsSync(), isTrue);
-    expect(File('assets/logo/${appAngaben.ordner}-klein.png').existsSync(), isTrue);
+  test('Abfrage: Warnung einmal melden, beim ersten Lauf nur merken', () async {
+    final a = Attrappe(rolle: AttrappeRolle.verwaltung);
+    final s = RosenwegSitzung(appAngaben, transport: a);
+    await s.starten();
+    final sp = AppSpeicher.imSpeicher();
+    final k = HintergrundKontext(sitzung: s, speicher: sp, imHintergrund: true);
+    await energieAbfrage(k);
+    expect(Benachrichtigung.attrappe, isEmpty);
+    await sp.schreiben('neuigkeiten:warnungen', <String, String>{});
+    await energieAbfrage(k);
+    final b = Benachrichtigung.attrappe!.single;
+    expect(b.titel, 'Zähler offline');
+    expect(b.ziel, 'zaehler/r9-1og1');
+    await energieAbfrage(k);
+    expect(Benachrichtigung.attrappe!.length, 1, reason: 'nichts doppelt');
   });
 }
