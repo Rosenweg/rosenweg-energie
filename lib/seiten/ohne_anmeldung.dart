@@ -79,10 +79,11 @@ class _OhneAnmeldungZustand extends State<OhneAnmeldung> {
         icon: const Icon(Icons.login),
         label: const Text('Anmelden'),
       ),
+      // Vor der Anmeldung: Einstellungsseite ohne Sitzung (Updates, Über)
       IconButton(
-        tooltip: 'Über ${widget.sitzung.app.name}',
-        onPressed: () => zeigeUeber(context, widget.sitzung.app),
-        icon: const Icon(Icons.info_outline),
+        tooltip: 'Einstellungen',
+        onPressed: () => zeigeEinstellungen(context, widget.sitzung.app),
+        icon: const Icon(Icons.settings_outlined),
       ),
     ],
     inhalt: FutureBuilder<(List<Anlage>, Map<String, Tarif>)>(
