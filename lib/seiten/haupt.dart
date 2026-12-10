@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:rosenweg_basis/rosenweg_basis.dart';
 
 import '../abfrage.dart';
+import '../app.dart';
 import '../zustand.dart';
 import 'mehr.dart';
 import 'solar.dart';
@@ -40,7 +41,12 @@ class _HauptZustand extends State<Haupt> {
   void initState() {
     super.initState();
     // Abmelden (Konto-Menue oder Einstellungen): Abfrage im Hintergrund abmelden
-    _abmeldenAbmelden = widget.sitzung.vorAbmelden(() => HintergrundAbfrage.abmelden(widget.sitzung.app));
+    // (nicht in der Vorfuehrung: die echte Anmeldung beim System bleibt)
+    if (!vorfuehrungLaeuft) {
+      _abmeldenAbmelden = widget.sitzung.vorAbmelden(() => HintergrundAbfrage.abmelden(widget.sitzung.app));
+    }
+    // Meldung (Push) bei offener App: neu laden
+    neueDaten.addListener(_neueDaten);
     _z.addListener(_zielPruefen);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.sitzung.rechte.laden().ignore();
@@ -93,6 +99,10 @@ class _HauptZustand extends State<Haupt> {
     }
   }
 
+  void _neueDaten() {
+    if (mounted && !vorfuehrungLaeuft) _z.auffrischen();
+  }
+
   Future<void> _beimOeffnen() async {
     await _z.auffrischen();
     // Am Computer gibt es keine Abfrage des Systems: Benachrichtigungen, solange die App laeuft
@@ -103,6 +113,7 @@ class _HauptZustand extends State<Haupt> {
 
   @override
   void dispose() {
+    neueDaten.removeListener(_neueDaten);
     _abmeldenAbmelden?.call();
     for (final a in _abos) {
       a.cancel();

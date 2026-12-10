@@ -11,8 +11,15 @@ import 'solar.dart';
 /// Knopf zum Anmelden fuer den eigenen Zaehler. Live per HTTP (der Broker
 /// verlangt eine Anmeldung).
 class OhneAnmeldung extends StatefulWidget {
-  const OhneAnmeldung({super.key, required this.sitzung, this.api});
+  const OhneAnmeldung({super.key, required this.sitzung, this.api, this.vorfuehrung, this.inhalt});
   final RosenwegSitzung sitzung;
+
+  /// Play-Build: „Vorführung ansehen“ unter „Anmelden“ (rosenweg_basis
+  /// docs/vorfuehrung.md, Apps mit eigenem Teil ohne Anmeldung); null = keiner.
+  final RosenwegVorfuehrung? vorfuehrung;
+
+  /// Inhalt der Vorfuehrung (wie angemeldet).
+  final Widget Function(RosenwegSitzung sitzung)? inhalt;
 
   /// Fuer Tests; sonst die API der Sitzung (ohne Token).
   final RosenwegApi? api;
@@ -66,6 +73,27 @@ class _OhneAnmeldungZustand extends State<OhneAnmeldung> {
     ),
   );
 
+  /// Play-Build: „Vorführung ansehen“ zuoberst (fuer die Pruefung gut sichtbar).
+  Widget? _vorfuehrung(BuildContext context) {
+    final v = widget.vorfuehrung, inhalt = widget.inhalt;
+    if (v == null || inhalt == null) return null;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Ohne Konto ausprobieren', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(v.hinweis),
+            const SizedBox(height: 12),
+            VorfuehrungKnopf(app: widget.sitzung.app, vorfuehrung: v, inhalt: inhalt),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => RosenwegGeruest(
     titel: Text(widget.sitzung.app.name),
@@ -93,6 +121,7 @@ class _OhneAnmeldungZustand extends State<OhneAnmeldung> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              ?_vorfuehrung(context),
               FehlerAnzeige.aus(s.error!, nochmals: () => setState(() => _anlagen = _laden())),
               _anmelden(context),
             ],
@@ -101,9 +130,9 @@ class _OhneAnmeldungZustand extends State<OhneAnmeldung> {
         final d = s.data;
         if (d == null) return const LadeAnzeige(text: 'Lade Solaranlage …');
         final (anlagen, tarife) = d;
-        if (anlagen.isEmpty) return ListView(padding: const EdgeInsets.all(16), children: [_anmelden(context)]);
+        if (anlagen.isEmpty) return ListView(padding: const EdgeInsets.all(16), children: [?_vorfuehrung(context), _anmelden(context)]);
         final a = anlagen.first;
-        return SolarAnsicht(anlage: a, live: _live, tarif: tarife[a.haus], unten: _anmelden(context));
+        return SolarAnsicht(anlage: a, live: _live, tarif: tarife[a.haus], oben: _vorfuehrung(context), unten: _anmelden(context));
       },
     ),
   );
