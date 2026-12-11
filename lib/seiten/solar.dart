@@ -10,10 +10,13 @@ import 'bausteine.dart';
 /// Eigenverbrauch, Aufteilung (nur wo die Anlage sie hat) und „heute“ in
 /// kWh und CHF mit dem Tarif des Hauses (nicht mehr fest im Code).
 class SolarAnsicht extends StatelessWidget {
-  const SolarAnsicht({super.key, required this.anlage, required this.live, this.tarif, this.unten});
+  const SolarAnsicht({super.key, required this.anlage, required this.live, this.tarif, this.oben, this.unten});
   final Anlage anlage;
   final EnergieLive live;
   final Tarif? tarif;
+
+  /// z. B. „Vorführung ansehen“ im Play-Build ohne Anmeldung.
+  final Widget? oben;
 
   /// z. B. der Knopf „Anmelden“ ohne Anmeldung.
   final Widget? unten;
@@ -29,6 +32,7 @@ class SolarAnsicht extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (oben != null) ...[oben!, const SizedBox(height: 12)],
             if (s == null && fehler != null)
               FehlerAnzeige.aus(fehler, nochmals: live.auffrischen)
             else if (s == null)

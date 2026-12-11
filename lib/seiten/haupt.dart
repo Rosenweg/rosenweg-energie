@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:rosenweg_basis/rosenweg_basis.dart';
 
 import '../abfrage.dart';
+import '../app.dart';
 import '../zustand.dart';
 import 'mehr.dart';
 import 'solar.dart';
@@ -34,9 +35,18 @@ class _HauptZustand extends State<Haupt> {
   final _abos = <StreamSubscription<Object>>[];
   String? _zielZaehler;
 
+  void Function()? _abmeldenAbmelden;
+
   @override
   void initState() {
     super.initState();
+    // Abmelden (Konto-Menue oder Einstellungen): Abfrage im Hintergrund abmelden
+    // (nicht in der Vorfuehrung: die echte Anmeldung beim System bleibt)
+    if (!vorfuehrungLaeuft) {
+      _abmeldenAbmelden = widget.sitzung.vorAbmelden(() => HintergrundAbfrage.abmelden(widget.sitzung.app));
+    }
+    // Meldung (Push) bei offener App: neu laden
+    neueDaten.addListener(_neueDaten);
     _z.addListener(_zielPruefen);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.sitzung.rechte.laden().ignore();
@@ -89,6 +99,10 @@ class _HauptZustand extends State<Haupt> {
     }
   }
 
+  void _neueDaten() {
+    if (mounted && !vorfuehrungLaeuft) _z.auffrischen();
+  }
+
   Future<void> _beimOeffnen() async {
     await _z.auffrischen();
     // Am Computer gibt es keine Abfrage des Systems: Benachrichtigungen, solange die App laeuft
@@ -99,6 +113,8 @@ class _HauptZustand extends State<Haupt> {
 
   @override
   void dispose() {
+    neueDaten.removeListener(_neueDaten);
+    _abmeldenAbmelden?.call();
     for (final a in _abos) {
       a.cancel();
     }
@@ -125,7 +141,7 @@ class _HauptZustand extends State<Haupt> {
             return RosenwegGeruest(
               titel: Text(s.app.name),
               logo: logo,
-              aktionen: [_Menue(sitzung: s)],
+              sitzung: s,
               inhalt: a.isEmpty
                   ? const Center(child: Hinweis('Mit deiner Karte am Telefon anmelden, dann siehst du deinen Zähler.'))
                   : SolarAnsicht(
@@ -142,7 +158,7 @@ class _HauptZustand extends State<Haupt> {
           return RosenwegGeruest(
             titel: Text(s.app.name),
             logo: logo,
-            aktionen: [_Menue(sitzung: s)],
+            sitzung: s,
             ziele: [
               GeruestZiel(
                 titel: 'Strom',
@@ -169,35 +185,4 @@ class _HauptZustand extends State<Haupt> {
       ),
     );
   }
-}
-
-/// Menue oben rechts: Anmeldung (echter Stand, "Nach Updates suchen"),
-/// Ueber, Abmelden (nicht auf geteilten Telefonen – dort meldet Rosenweg
-/// Geraet ab). Abmelden widerruft den MQTT-Zugang ([EnergieZustand]).
-class _Menue extends StatelessWidget {
-  const _Menue({required this.sitzung});
-  final RosenwegSitzung sitzung;
-
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
-    tooltip: 'Menü',
-    onSelected: (w) async {
-      switch (w) {
-        case 'anmeldung':
-          await zeigeAnmeldung(context, sitzung);
-        case 'ueber':
-          await zeigeUeber(context, sitzung.app);
-        case 'abmelden':
-          if (await frage(context, 'Abmelden?', 'Danach siehst du nur noch die Solaranlage.', ja: 'Abmelden')) {
-            await HintergrundAbfrage.abmelden(sitzung.app);
-            await sitzung.abmelden();
-          }
-      }
-    },
-    itemBuilder: (_) => [
-      PopupMenuItem(value: 'anmeldung', child: Text('Anmeldung: ${sitzung.name ?? 'angemeldet'}')),
-      PopupMenuItem(value: 'ueber', child: Text('Über ${sitzung.app.name}')),
-      if (!sitzung.geteiltesTelefon) const PopupMenuItem(value: 'abmelden', child: Text('Abmelden')),
-    ],
-  );
 }

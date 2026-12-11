@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'package:flutter/widgets.dart';
 import 'package:rosenweg_basis/rosenweg_basis.dart';
 
 import 'abfrage.dart';
@@ -19,16 +20,33 @@ void hintergrund() => HintergrundAbfrage.ausfuehren(appAngaben, energieAbfrage);
 ///
 /// Ohne Anmeldung zeigt die App die Solaranlage ([OhneAnmeldung], Entscheid
 /// E3); angemeldet [Haupt].
+///
+/// push: Meldungen ueber FCM, sonst eigene Verbindung (rosenweg_basis
+/// docs/push.md). Jede Meldung stoesst die Abfrage sofort an (Zaehler offline,
+/// hoher Verbrauch); bei offener App laedt die Ansicht neu ([neueDaten]).
+///
+/// vorfuehrung: im Play-Build zeigt [OhneAnmeldung] unter „Anmelden“ auch
+/// „Vorführung ansehen“ (eigener Teil ohne Anmeldung, darum baut die App den
+/// Knopf selbst ein): die Attrappe mit erfundenen Zaehlern und Live-Werten,
+/// kein Server. RW_ATTRAPPE=1 (RW_ROLLE fuer die Rolle) startet gleich die
+/// Vorfuehrung.
 void main() {
-  final a = attrappe ? Attrappe(rolle: attrappeRolle) : null;
+  Attrappe? attrappe; // die der laufenden Vorfuehrung (Live-Werte)
+  Widget haupt(RosenwegSitzung sitzung) => Haupt(
+    sitzung: sitzung,
+    echtzeit: vorfuehrungLaeuft ? attrappe?.echtzeit() : null,
+    // Vorfuehrung: nichts beim System anmelden, keine Benachrichtigungen
+    hintergrund: vorfuehrungLaeuft ? null : () => HintergrundAbfrage.anmelden(appAngaben, hintergrund),
+  );
+  final vorfuehrung = RosenwegVorfuehrung(
+    transport: () => attrappe = Attrappe(rolle: attrappeRolle),
+    text: 'erfundene Zähler und Verbräuche',
+  );
   rosenwegStarten(
     appAngaben,
-    (sitzung) => Haupt(
-      sitzung: sitzung,
-      echtzeit: a?.echtzeit(),
-      hintergrund: a != null ? null : () => HintergrundAbfrage.anmelden(appAngaben, hintergrund),
-    ),
-    ohneAnmeldung: (sitzung) => OhneAnmeldung(sitzung: sitzung),
-    sitzung: a != null ? RosenwegSitzung(appAngaben, transport: a) : null,
+    haupt,
+    ohneAnmeldung: (sitzung) => OhneAnmeldung(sitzung: sitzung, vorfuehrung: vorfuehrung.zeigen ? vorfuehrung : null, inhalt: haupt),
+    push: RosenwegPush(beiNachricht: (_) => neueDaten.value++),
+    vorfuehrung: vorfuehrung,
   );
 }

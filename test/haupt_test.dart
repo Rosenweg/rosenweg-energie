@@ -162,6 +162,30 @@ void main() {
     await ende(t);
   });
 
+  testWidgets('ohne Anmeldung, Play-Build: „Vorführung ansehen“ unter Anmelden', (t) async {
+    final a = Attrappe();
+    final s = RosenwegSitzung(appAngaben, transport: a);
+    final v = RosenwegVorfuehrung(transport: Attrappe.new, immer: true);
+    await t.pumpWidget(
+      MaterialApp(
+        home: OhneAnmeldung(sitzung: s, api: RosenwegApi(a), vorfuehrung: v, inhalt: (_) => const Text('Inhalt der Vorführung')),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Vorführung ansehen'), findsOneWidget);
+    expect(find.text(v.hinweis), findsOneWidget);
+    await ende(t);
+  });
+
+  testWidgets('ohne Anmeldung ohne Vorführung: kein Knopf', (t) async {
+    final a = Attrappe();
+    final s = RosenwegSitzung(appAngaben, transport: a);
+    await t.pumpWidget(MaterialApp(home: OhneAnmeldung(sitzung: s, api: RosenwegApi(a))));
+    await t.pumpAndSettle();
+    expect(find.text('Vorführung ansehen'), findsNothing);
+    await ende(t);
+  });
+
   testWidgets('ohne Anmeldung: Solaranlage und Anmelden', (t) async {
     final a = Attrappe();
     final s = RosenwegSitzung(appAngaben, transport: a);
