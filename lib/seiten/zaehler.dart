@@ -14,11 +14,21 @@ import 'bausteine.dart';
 /// Kosten, Verlauf Tag/Woche/Monat/Jahr, Prognose. Phasen, Messwerte und
 /// CSV stehen unter „Mehr“ unten.
 class ZaehlerSeite extends StatefulWidget {
-  const ZaehlerSeite({super.key, required this.api, required this.live, required this.zaehler, required this.tarif});
+  const ZaehlerSeite({
+    super.key,
+    required this.api,
+    required this.live,
+    required this.zaehler,
+    required this.tarif,
+    this.regelung,
+  });
   final EnergieApi api;
   final EnergieLive live;
   final Zaehler zaehler;
   final Tarif tarif;
+
+  /// Letzte Meldung der Heizstab-Regelung dieses Zaehlers, sonst null.
+  final Warnung? regelung;
 
   @override
   State<ZaehlerSeite> createState() => _ZaehlerSeiteZustand();
@@ -70,6 +80,10 @@ class _ZaehlerSeiteZustand extends State<ZaehlerSeite> {
               children: [
                 _Jetzt(zaehler: z, perMqtt: widget.live.perMqtt),
                 const SizedBox(height: 12),
+                if (widget.regelung case final r? when r.stand != null) ...[
+                  _RegelungKarte(regelung: r),
+                  const SizedBox(height: 12),
+                ],
                 _HeuteKarte(zaehler: z, tarif: widget.tarif),
                 const SizedBox(height: 12),
                 _Verlauf(
@@ -126,6 +140,25 @@ class _Jetzt extends StatelessWidget {
             Icon(erzeugt ? Icons.solar_power_outlined : Icons.bolt, size: 40, color: z.online ? f.primary : f.outline),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Heizstab-Regelung: Stand jetzt und die letzte Meldung.
+class _RegelungKarte extends StatelessWidget {
+  const _RegelungKarte({required this.regelung});
+  final Warnung regelung;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = regelung;
+    final f = Theme.of(context).colorScheme;
+    return Card(
+      child: ListTile(
+        leading: Icon(Icons.water_drop_outlined, color: r.aktiv == true ? f.primary : f.outline),
+        title: Text('Heizstab: ${r.stand}'),
+        subtitle: Text(r.seit == null ? r.text : '${r.text} · ${zeitpunktText(r.seit!)}'),
       ),
     );
   }

@@ -14,7 +14,9 @@ class EnergieApi {
   String _e(String s) => Uri.encodeComponent(s);
   String _iso(DateTime t) => t.toUtc().toIso8601String();
 
-  Future<Uebersicht> uebersicht() async => Uebersicht.json(await api.objekt('/api/energy/uebersicht'));
+  /// `?mit=regelung`: auch die Meldungen der Heizstab-Regelung (Website
+  /// docs/energie-api.md 8.3); die App trennt sie von den Warnungen.
+  Future<Uebersicht> uebersicht() async => Uebersicht.json(await api.objekt('/api/energy/uebersicht?mit=regelung'));
 
   /// Offen: auch ohne Anmeldung.
   Future<List<Anlage>> anlagen() async => [
@@ -28,8 +30,9 @@ class EnergieApi {
 
   Future<Tarif> tarif(String haus) async => Tarif.json(await api.objekt('/api/energy/tarif?haus=${_e(haus)}'));
 
+  /// Warnungen (offline, hoch) und Meldungen der Heizstab-Regelung.
   Future<List<Warnung>> warnungen() async => [
-    for (final w in await api.liste('/api/energy/warnungen'))
+    for (final w in await api.liste('/api/energy/warnungen?mit=regelung'))
       if (w is Map<String, dynamic>) Warnung.json(w),
   ];
 

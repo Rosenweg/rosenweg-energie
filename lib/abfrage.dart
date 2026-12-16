@@ -15,19 +15,34 @@ import 'energie_api.dart';
 /// Gemeldet wird jede Warnung einmal, wenn sie neu ist; endet sie und kommt
 /// wieder, kommt auch die Benachrichtigung wieder. Beim allerersten Lauf
 /// merkt sich die Abfrage nur den Stand.
-Future<void> energieAbfrage(HintergrundKontext k) async {
+///
+/// Heizstab-Regelung (`art: regelung`, Website docs/energie-api.md 8.3):
+/// jede neue Meldung (neues `seit`) ist eine eigene Benachrichtigung
+/// „Heizstab“ mit dem Text der API („Heizstab 35 % → 40 % · 1.3 kW“); sie
+/// ersetzt die vorige des gleichen Zaehlers. Nicht gemeldet: der erste Stand
+/// nach dem Einrichten (`ereignis` null) und Meldungen, die schon aelter als
+/// [regelungHoechstens] sind (z. B. nach einem Update der App).
+Future<void> energieAbfrage(HintergrundKontext k, {DateTime? jetzt}) async {
   final warnungen = await EnergieApi(k.sitzung.api).warnungen();
   final neu = (await Neuigkeiten(
     k.speicher,
     'warnungen',
-  ).vergleichen({for (final w in warnungen) w.schluessel: 'aktiv'})).toSet();
+  ).vergleichen({for (final w in warnungen) w.schluessel: w.vergleichswert})).toSet();
+  final nun = jetzt ?? DateTime.now();
   for (final w in warnungen) {
     if (!neu.contains(w.schluessel)) continue;
+    if (w.regelung) {
+      final seit = w.seit;
+      if (w.ereignis == null || (seit != null && nun.difference(seit) > regelungHoechstens)) continue;
+    }
     await Benachrichtigung.zeigen(
       id: Benachrichtigung.idFuer('warnung-${w.schluessel}'),
-      titel: w.offline ? (w.eigen ? 'Dein Zähler ist offline' : 'Zähler offline') : 'Hoher Verbrauch',
-      text: w.offline ? '${w.name}: seit einer Weile keine Messwerte.' : '${w.name}: ${w.text}',
+      titel: w.titel,
+      text: w.meldung,
       ziel: 'zaehler/${w.zaehler}',
     );
   }
 }
+
+/// Aeltere Meldungen der Regelung kommen nicht mehr als Benachrichtigung.
+const regelungHoechstens = Duration(hours: 2);

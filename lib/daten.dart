@@ -219,36 +219,91 @@ class Tarif {
   }
 }
 
-/// Feste Warnung (Warndienst im Collector).
+/// Feste Warnung (Warndienst im Collector) oder Meldung der
+/// Heizstab-Regelung (`art: regelung`, nur mit `?mit=regelung`, Website
+/// docs/energie-api.md 8.3/8.6).
 class Warnung {
   const Warnung({
     required this.zaehler,
     required this.name,
     required this.art,
     this.seit,
+    this.seitRoh,
     required this.text,
     this.eigen = true,
+    this.aktiv,
+    this.ereignis,
+    this.stufe,
+    this.prozent,
+    this.wertW,
   });
   final String zaehler;
   final String name;
 
-  /// `offline` oder `hoch`.
+  /// `offline`, `hoch` oder `regelung`.
   final String art;
   final DateTime? seit;
+
+  /// `seit` so, wie die API es liefert (Vergleichswert der Regelung).
+  final String? seitRoh;
   final String text;
   final bool eigen;
+
+  /// Regelung: Heizstab an?
+  final bool? aktiv;
+
+  /// Regelung: `ein`, `aus`, `stufe`; null = erster Stand nach dem Einrichten.
+  final String? ereignis;
+
+  /// Regelung: Stufe in 5-%-Schritten und Prozent genau.
+  final int? stufe;
+  final int? prozent;
+
+  /// Leistung in W (Regelung: eingestellte Leistung des Heizstabs).
+  final double? wertW;
 
   factory Warnung.json(Map<String, dynamic> j) => Warnung(
     zaehler: _text(j['zaehler']),
     name: _text(j['name'], _text(j['zaehler'])),
     art: _text(j['art']),
     seit: _zeit(j['seit']),
+    seitRoh: j['seit'] == null ? null : '${j['seit']}',
     text: _text(j['text']),
     eigen: j['eigen'] != false,
+    aktiv: j['aktiv'] is bool ? j['aktiv'] as bool : null,
+    ereignis: j['ereignis'] is String ? j['ereignis'] as String : null,
+    stufe: j['stufe'] is num ? (j['stufe'] as num).toInt() : null,
+    prozent: j['prozent'] is num ? (j['prozent'] as num).toInt() : null,
+    wertW: j['wert_w'] is num ? (j['wert_w'] as num).toDouble() : null,
   );
 
   bool get offline => art == 'offline';
+
+  /// Meldung der Heizstab-Regelung: keine Warnung (nicht in der Warnleiste),
+  /// sondern eine Benachrichtigung je neuer Meldung.
+  bool get regelung => art == 'regelung';
   String get schluessel => '$zaehler:$art';
+
+  /// Woran die Abfrage Neues erkennt: offline/hoch je Zaehler und Art
+  /// einmal (bis sie endet), die Regelung an jedem neuen `seit`.
+  String get vergleichswert => regelung ? (seitRoh ?? text) : 'aktiv';
+
+  /// Titel der Benachrichtigung.
+  String get titel =>
+      regelung ? 'Heizstab' : (offline ? (eigen ? 'Dein Zähler ist offline' : 'Zähler offline') : 'Hoher Verbrauch');
+
+  /// Text der Benachrichtigung.
+  String get meldung => regelung ? text : (offline ? '$name: seit einer Weile keine Messwerte.' : '$name: $text');
+
+  /// Regelung: Stand jetzt, z. B. „35 % · 1.1 kW“ oder „aus“.
+  String? get stand {
+    if (!regelung) return null;
+    final s = stufe ?? prozent;
+    if (aktiv == false || s == 0) return 'aus';
+    if (s == null) return null;
+    final w = wertW;
+    return w == null ? '$s %' : '$s % · ${_ch(w / 1000, 1)} kW';
+  }
 }
 
 /// Was die App fuer die Person freischaltet (`rechte` der Uebersicht bzw.
@@ -288,18 +343,28 @@ class Uebersicht {
     this.zaehler = const [],
     this.anlagen = const [],
     this.warnungen = const [],
+    this.regelungen = const [],
     this.tarife = const {},
     this.rechte = const EnergieRechte(),
   });
 
   final List<Zaehler> zaehler;
   final List<Anlage> anlagen;
+
+  /// Feste Warnungen (offline, hoch) fuer die Warnleiste.
   final List<Warnung> warnungen;
+
+  /// Letzter Stand der Heizstab-Regelung je Zaehler (keine Warnung).
+  final List<Warnung> regelungen;
   final Map<String, Tarif> tarife;
   final EnergieRechte rechte;
 
   factory Uebersicht.json(Map<String, dynamic> j) {
     final t = j['tarife'];
+    final alle = [
+      for (final w in (j['warnungen'] as List? ?? const []))
+        if (w is Map<String, dynamic>) Warnung.json(w),
+    ];
     return Uebersicht(
       zaehler: [
         for (final z in (j['zaehler'] as List? ?? const []))
@@ -310,8 +375,12 @@ class Uebersicht {
           if (a is Map<String, dynamic>) Anlage.json(a),
       ],
       warnungen: [
-        for (final w in (j['warnungen'] as List? ?? const []))
-          if (w is Map<String, dynamic>) Warnung.json(w),
+        for (final w in alle)
+          if (!w.regelung) w,
+      ],
+      regelungen: [
+        for (final w in alle)
+          if (w.regelung) w,
       ],
       tarife: t is Map ? {for (final e in t.entries) '${e.key}': Tarif.json(e.value)} : const {},
       rechte: EnergieRechte.json(j['rechte']),
@@ -328,6 +397,14 @@ class Uebersicht {
   ];
 
   Tarif tarifFuer(String? haus) => tarife[haus] ?? const Tarif();
+
+  /// Letzter Stand der Heizstab-Regelung des Zaehlers [id], sonst null.
+  Warnung? regelungFuer(String id) {
+    for (final r in regelungen) {
+      if (r.zaehler == id) return r;
+    }
+    return null;
+  }
 }
 
 /// Live-Werte einer Solaranlage (`solar-live` bzw. MQTT `…/solar/*`).

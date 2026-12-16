@@ -11,12 +11,18 @@ enum AttrappeRolle { bewohner, verwaltung, technik }
 /// keine echten Messwerte). Fuer Tests, Bildschirmfotos und Entwicklung ohne
 /// Server (--dart-define=RW_ATTRAPPE=1, dazu RW_ROLLE=verwaltung|technik).
 class Attrappe implements Transport {
-  Attrappe({this.rolle = AttrappeRolle.bewohner, DateTime? jetzt, this.mitWarnung = true})
+  Attrappe({this.rolle = AttrappeRolle.bewohner, DateTime? jetzt, this.mitWarnung = true, this.mitHeizstab = false})
     : jetzt = jetzt ?? DateTime.now();
 
   final AttrappeRolle rolle;
   final DateTime jetzt;
   final bool mitWarnung;
+
+  /// Zaehler „Heizstab“ (Gemeinschaft) mit Meldung der Regelung (Tests).
+  final bool mitHeizstab;
+
+  /// Letzte Meldung der Heizstab-Regelung (Tests koennen sie ersetzen).
+  Map<String, dynamic>? regelung;
 
   /// Alle Anfragen in der Reihenfolge (fuer Tests).
   final anfragen = <({String methode, String pfad, Object? koerper})>[];
@@ -85,6 +91,7 @@ class Attrappe implements Transport {
     return [
       z('r9-eg1', 'Wohnung EG links', 'consumer', 'eigen', 812, 6.4),
       z('r9-allgemein', 'Allgemein Haus 9', 'general', 'gemeinschaft', 240, 3.1),
+      if (mitHeizstab) z('r9-heizstab', 'Heizstab', 'general', 'gemeinschaft', 1300, 2.4),
       if (_verwaltung || _technik) ...[
         z('r9-eg2', 'Wohnung EG rechts', 'consumer', weitere, 1260, 8.9),
         z('r9-1og1', 'Wohnung 1. OG links', 'consumer', weitere, 0, 0.8, online: !mitWarnung),
@@ -120,6 +127,29 @@ class Attrappe implements Transport {
     'hinweis': 'Geschätzte Kosten, verbindlich ist die ZEV-Rechnung',
     'elcom': null,
   };
+
+  /// `?mit=regelung` wie die API: nur dann die Heizstab-Regelung.
+  List<Map<String, dynamic>> warnungenMit(Map<String, String> q) => [
+    ...warnungen,
+    if (mitHeizstab && (q['mit'] ?? '').split(',').contains('regelung'))
+      regelung ??
+          {
+            'zaehler': 'r9-heizstab',
+            'name': 'Heizstab',
+            'art': 'regelung',
+            'seit': jetzt.subtract(const Duration(minutes: 3)).toUtc().toIso8601String(),
+            'text': 'Heizstab 35 % → 40 % · 1.3 kW',
+            'eigen': true,
+            'wert_w': 1300,
+            'schnitt_w': null,
+            'aktiv': true,
+            'ereignis': 'stufe',
+            'stufe': 40,
+            'prozent': 41,
+            'vorher_stufe': 35,
+            'vorher_prozent': 36,
+          },
+  ];
 
   List<Map<String, dynamic>> get warnungen => [
     if (mitWarnung && (_verwaltung || _technik))
@@ -183,7 +213,7 @@ class Attrappe implements Transport {
           json: {
             'zaehler': zaehler,
             'anlagen': anlagen,
-            'warnungen': warnungen,
+            'warnungen': warnungenMit(q),
             'tarife': {'r9': tarif},
             'rechte': rechte,
           },
@@ -195,7 +225,7 @@ class Attrappe implements Transport {
       case '/api/energy/tarif':
         return (status: 200, json: tarif);
       case '/api/energy/warnungen':
-        return (status: 200, json: warnungen);
+        return (status: 200, json: warnungenMit(q));
       case '/api/energy/compare':
         final ids = (q['meters'] ?? '').split(',');
         final tage = int.tryParse(q['days'] ?? '') ?? 7;

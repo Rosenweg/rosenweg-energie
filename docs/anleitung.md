@@ -45,6 +45,11 @@ Rechnung in Rosenweg ZEV.
 solange die App läuft). Die Technik bekommt ihre Meldungen weiterhin auch über
 Telegram.
 
+**Heizstab:** Gehört dir (oder deiner Gemeinschaft) der Heizstab-Zähler, zeigt
+seine Karte den Stand jetzt („35 % · 1.1 kW“ oder „aus“). Schaltet die Regelung
+ihn ein oder aus oder auf eine andere 5-%-Stufe, kommt eine Benachrichtigung
+„Heizstab“ (keine Warnung; die neue ersetzt die vorige).
+
 **Live:** „live“ heisst, die Werte kommen direkt (MQTT). Klappt das nicht,
 fragt die App alle 10 Sekunden nach („alle 10 Sekunden abgefragt“). Nach unten
 ziehen lädt sofort neu.

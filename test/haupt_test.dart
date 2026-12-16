@@ -168,7 +168,12 @@ void main() {
     final v = RosenwegVorfuehrung(transport: Attrappe.new, immer: true);
     await t.pumpWidget(
       MaterialApp(
-        home: OhneAnmeldung(sitzung: s, api: RosenwegApi(a), vorfuehrung: v, inhalt: (_) => const Text('Inhalt der Vorführung')),
+        home: OhneAnmeldung(
+          sitzung: s,
+          api: RosenwegApi(a),
+          vorfuehrung: v,
+          inhalt: (_) => const Text('Inhalt der Vorführung'),
+        ),
       ),
     );
     await t.pumpAndSettle();
@@ -180,7 +185,11 @@ void main() {
   testWidgets('ohne Anmeldung ohne Vorführung: kein Knopf', (t) async {
     final a = Attrappe();
     final s = RosenwegSitzung(appAngaben, transport: a);
-    await t.pumpWidget(MaterialApp(home: OhneAnmeldung(sitzung: s, api: RosenwegApi(a))));
+    await t.pumpWidget(
+      MaterialApp(
+        home: OhneAnmeldung(sitzung: s, api: RosenwegApi(a)),
+      ),
+    );
     await t.pumpAndSettle();
     expect(find.text('Vorführung ansehen'), findsNothing);
     await ende(t);
@@ -235,5 +244,76 @@ void main() {
     expect(b.ziel, 'zaehler/r9-1og1');
     await energieAbfrage(k);
     expect(Benachrichtigung.attrappe!.length, 1, reason: 'nichts doppelt');
+  });
+
+  test('Abfrage: jede neue Heizstab-Meldung einmal, ohne die Warnung zu stoeren', () async {
+    final jetzt = DateTime.utc(2026, 12, 16, 12);
+    final a = Attrappe(rolle: AttrappeRolle.bewohner, mitHeizstab: true, jetzt: jetzt);
+    final s = RosenwegSitzung(appAngaben, transport: a);
+    await s.starten();
+    final sp = AppSpeicher.imSpeicher();
+    final k = HintergrundKontext(sitzung: s, speicher: sp, imHintergrund: true);
+    Map<String, dynamic> meldung(int min, String text, String ereignis, int stufe) => {
+      'zaehler': 'r9-heizstab',
+      'name': 'Heizstab',
+      'art': 'regelung',
+      'seit': jetzt.subtract(Duration(minutes: min)).toIso8601String(),
+      'text': text,
+      'eigen': true,
+      'aktiv': stufe > 0,
+      'ereignis': ereignis,
+      'stufe': stufe,
+      'wert_w': stufe * 30,
+    };
+    a.regelung = meldung(5, 'Heizstab ein: 35 % · 1.1 kW', 'ein', 35);
+    await energieAbfrage(k, jetzt: jetzt);
+    expect(Benachrichtigung.attrappe, isEmpty, reason: 'erster Lauf: nur merken');
+    // gleiche Id: die neue Meldung ersetzt die vorige im System
+    final gezeigt = <String>[];
+    Future<void> lauf() async {
+      Benachrichtigung.attrappe = [];
+      await energieAbfrage(k, jetzt: jetzt);
+      for (final b in Benachrichtigung.attrappe!) {
+        expect(b.titel, 'Heizstab');
+        expect(b.ziel, 'zaehler/r9-heizstab');
+        gezeigt.add(b.text);
+      }
+    }
+
+    a.regelung = meldung(3, 'Heizstab 35 % → 40 % · 1.3 kW', 'stufe', 40);
+    await lauf();
+    a.regelung = meldung(1, 'Heizstab aus', 'aus', 0);
+    await lauf();
+    await lauf();
+    expect(gezeigt, ['Heizstab 35 % → 40 % · 1.3 kW', 'Heizstab aus'], reason: 'jede neue einmal');
+
+    // erster Stand nach dem Einrichten und alte Meldungen nicht
+    a.regelung = {...meldung(0, 'Heizstab aus', 'aus', 0), 'ereignis': null};
+    await lauf();
+    a.regelung = meldung(180, 'Heizstab ein: 35 % · 1.1 kW', 'ein', 35);
+    await lauf();
+    expect(gezeigt.length, 2);
+  });
+
+  testWidgets('Heizstab: Stand auf der Karte und im Zaehler, keine Warnung', (t) async {
+    t.view.physicalSize = const Size(412, 900) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final a = Attrappe(mitHeizstab: true);
+    final s = RosenwegSitzung(appAngaben, transport: a);
+    await s.starten();
+    await t.pumpWidget(
+      RosenwegRahmen(
+        sitzung: s,
+        inhalt: (_) => Haupt(sitzung: s, echtzeit: a.echtzeit()),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('40 % · 1.3 kW'), findsOneWidget);
+    expect(find.text('Heizstab 35 % → 40 % · 1.3 kW'), findsNothing, reason: 'nicht in der Warnleiste');
+    await t.tap(find.text('40 % · 1.3 kW'));
+    await t.pumpAndSettle();
+    expect(find.text('Heizstab: 40 % · 1.3 kW'), findsOneWidget);
+    await ende(t);
   });
 }
