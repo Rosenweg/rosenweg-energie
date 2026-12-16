@@ -55,7 +55,7 @@ class _HauptZustand extends State<Haupt> {
     });
   }
 
-  /// Benachrichtigungen (Zaehler offline, hoher Verbrauch): einrichten,
+  /// Benachrichtigungen (Zaehler offline, hoher Verbrauch, Heizstab): einrichten,
   /// Abfrage im Hintergrund anmelden, beim ersten Mal um Erlaubnis fragen.
   /// Nie auf geteilten Telefonen (wechselnde Personen).
   Future<void> _benachrichtigungen() async {
@@ -93,7 +93,13 @@ class _HauptZustand extends State<Haupt> {
       if (z.id != id) continue;
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => ZaehlerSeite(api: _z.api, live: _z.live, zaehler: z, tarif: u.tarifFuer(z.haus)),
+          builder: (_) => ZaehlerSeite(
+            api: _z.api,
+            live: _z.live,
+            zaehler: z,
+            tarif: u.tarifFuer(z.haus),
+            regelung: u.regelungFuer(z.id),
+          ),
         ),
       );
     }

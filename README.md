@@ -33,13 +33,13 @@ Website `docs/energie-api.md`, Abschnitt 8 (Rosenweg/Website#202):
 
 | Was | Woher |
 |---|---|
-| Startschirm | `GET /api/energy/uebersicht` (Zähler mit Live-Wert, heute, Anlagen, Warnungen, Tarife, Rechte) |
+| Startschirm | `GET /api/energy/uebersicht?mit=regelung` (Zähler mit Live-Wert, heute, Anlagen, Warnungen, Heizstab-Regelung, Tarife, Rechte) |
 | Live | MQTT `energy/<haus>/<bereich>` und `energy/<anlage>/solar/*` über `RosenwegMqtt` der Basis (Zugang `POST /api/mqtt/token`, beim Abmelden `DELETE`); Rückfall HTTP alle 10 s. Allgemein-Zähler nur per HTTP (auf MQTT ohne Abzug der Unterzähler) |
 | Verlauf, CSV | `GET /api/energy/reihe/:id` (Tag: Leistung 5 min, sonst kWh je Tag) |
 | Prognose, Messwerte, Vergleich | `/projection/:id`, `/live/:id`, `/compare` |
 | Solaranlage | `GET /api/energy/anlagen` (offen), deren `live`-Pfad (`solar-live`) |
 | Kosten | `GET /api/energy/tarif?haus=` – ZEV-Tarif oder ElCom |
-| Warnungen | `GET /api/energy/warnungen` (Abfrage im Hintergrund, `lib/abfrage.dart`) |
+| Warnungen | `GET /api/energy/warnungen?mit=regelung` (Abfrage im Hintergrund, `lib/abfrage.dart`; `art: regelung` = Heizstab-Meldung, Neues an `seit`, nicht in der Warnleiste) |
 | Zähler-Technik | `GET /api/zaehler-technik` |
 | Zähler verwalten | `/api/energy/meters`, `/tariffs` lesen; `/api/energie-admin/*` schreiben |
 

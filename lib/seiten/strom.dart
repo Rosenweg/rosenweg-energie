@@ -23,6 +23,7 @@ class StromSeite extends StatelessWidget {
           live: zustand.live,
           zaehler: z,
           tarif: u?.tarifFuer(z.haus) ?? const Tarif(),
+          regelung: u?.regelungFuer(z.id),
         ),
       ),
     );
@@ -64,6 +65,7 @@ class StromSeite extends StatelessWidget {
               _ZaehlerKarte(
                 zaehler: z,
                 tarif: u.tarifFuer(z.haus),
+                regelung: u.regelungFuer(z.id)?.stand,
                 perMqtt: zustand.live.perMqtt,
                 oeffnen: () => _oeffnen(context, z),
               ),
@@ -115,9 +117,18 @@ class _KeinZaehler extends StatelessWidget {
 
 /// Ein eigener Zaehler: Leistung jetzt gross, heute kWh und CHF.
 class _ZaehlerKarte extends StatelessWidget {
-  const _ZaehlerKarte({required this.zaehler, required this.tarif, required this.perMqtt, required this.oeffnen});
+  const _ZaehlerKarte({
+    required this.zaehler,
+    required this.tarif,
+    this.regelung,
+    required this.perMqtt,
+    required this.oeffnen,
+  });
   final Zaehler zaehler;
   final Tarif tarif;
+
+  /// Heizstab-Regelung jetzt, z. B. „35 % · 1.1 kW“.
+  final String? regelung;
   final bool perMqtt;
   final VoidCallback oeffnen;
 
@@ -156,6 +167,7 @@ class _ZaehlerKarte extends StatelessWidget {
                     unten: tarif.hatPreis ? chfText(z.heute.kostenChf) : null,
                   ),
                   if (z.heute.solarAnteil != null) Wert(titel: 'Vom Dach', wert: prozentText(z.heute.solarAnteil)),
+                  if (regelung != null) Wert(titel: 'Heizstab', wert: regelung!),
                 ],
               ),
               if (z.online) ...[
