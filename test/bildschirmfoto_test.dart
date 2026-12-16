@@ -2,6 +2,9 @@
 //
 // Bildschirmfotos mit den Vorfuehrdaten (Attrappe), nur auf Wunsch:
 //   RW_FOTO=$HOME/Downloads flutter test test/bildschirmfoto_test.dart
+// Bilder fuer den Google-Play-Eintrag (docs/play-store.md), schreibt nach
+// fastlane/metadata/android/de-CH/images/:
+//   RW_PLAY=1 flutter test test/bildschirmfoto_test.dart
 // Laedt Roboto und die Material-Symbole aus dem Flutter-SDK, sonst zeigen
 // Widget-Tests nur Kaesten. Muster: rosenweg-profil.
 import 'dart:io';
@@ -18,6 +21,8 @@ import 'package:rosenweg_energie/seiten/haupt.dart';
 import 'package:rosenweg_energie/seiten/ohne_anmeldung.dart';
 
 final ziel = Platform.environment['RW_FOTO'];
+final play = Platform.environment['RW_PLAY'] != null;
+const playOrdner = 'fastlane/metadata/android/de-CH/images';
 
 Future<void> schriften() async {
   final sdk = File(Platform.resolvedExecutable).parent.parent.parent.parent.parent.parent.path;
@@ -40,17 +45,19 @@ Future<void> schriften() async {
   await laden('MaterialIcons', ['MaterialIcons-Regular.otf']);
 }
 
-Future<void> foto(WidgetTester t, String datei) async {
+Future<void> foto(WidgetTester t, String datei, {double dpr = 2}) async {
   final rb = t.renderObject<RenderRepaintBoundary>(find.byType(RepaintBoundary).first);
-  final bild = await t.runAsync(() => rb.toImage(pixelRatio: 2));
+  final bild = await t.runAsync(() => rb.toImage(pixelRatio: dpr));
   final png = await t.runAsync(() => bild!.toByteData(format: ui.ImageByteFormat.png));
-  File('$ziel/$datei').writeAsBytesSync(png!.buffer.asUint8List());
+  final f = File(ziel != null ? '$ziel/$datei' : '$playOrdner/$datei');
+  f.parent.createSync(recursive: true);
+  f.writeAsBytesSync(png!.buffer.asUint8List());
 }
 
 void main() {
   setUpAll(() async {
     Protokoll.nurKonsole = true;
-    if (ziel != null) await schriften();
+    if (ziel != null || play) await schriften();
   });
 
   Future<void> bilder(WidgetTester t) async {
@@ -67,9 +74,10 @@ void main() {
     Size groesse, {
     AttrappeRolle rolle = AttrappeRolle.bewohner,
     String? bereich,
+    double dpr = 2,
   }) async {
-    t.view.physicalSize = groesse * 2;
-    t.view.devicePixelRatio = 2;
+    t.view.physicalSize = groesse * dpr;
+    t.view.devicePixelRatio = dpr;
     addTearDown(t.view.reset);
     final a = Attrappe(rolle: rolle);
     final s = RosenwegSitzung(appAngaben, transport: a);
@@ -90,9 +98,9 @@ void main() {
     }
   }
 
-  Future<void> ohneAnmeldung(WidgetTester t, Size groesse) async {
-    t.view.physicalSize = groesse * 2;
-    t.view.devicePixelRatio = 2;
+  Future<void> ohneAnmeldung(WidgetTester t, Size groesse, {double dpr = 2}) async {
+    t.view.physicalSize = groesse * dpr;
+    t.view.devicePixelRatio = dpr;
     addTearDown(t.view.reset);
     final a = Attrappe();
     final s = RosenwegSitzung(appAngaben, transport: a);
@@ -132,4 +140,35 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
   }, skip: ziel == null);
+
+  // Google Play: Telefon 1080x1920 (9:16, Play verlangt hoechstens 2:1),
+  // Tablet 7" 1200x1920 hoch, Tablet 10" 2560x1600 quer.
+  testWidgets('Play', (t) async {
+    const handy = Size(432, 768), dpr = 2.5;
+    const sieben = Size(600, 960), zehn = Size(1280, 800);
+    const p = 'phoneScreenshots';
+    await zeigen(t, handy, dpr: dpr);
+    await foto(t, '$p/1_de-CH.png', dpr: dpr);
+    await t.tap(find.text('Wohnung EG links'));
+    await t.pumpAndSettle();
+    await foto(t, '$p/2_de-CH.png', dpr: dpr);
+    await zeigen(t, handy, bereich: 'Solar', dpr: dpr);
+    await foto(t, '$p/3_de-CH.png', dpr: dpr);
+    await zeigen(t, handy, bereich: 'Mehr', dpr: dpr);
+    await t.tap(find.text('Zähler vergleichen'));
+    await t.pumpAndSettle();
+    await foto(t, '$p/4_de-CH.png', dpr: dpr);
+    await ohneAnmeldung(t, handy, dpr: dpr);
+    await foto(t, '$p/5_de-CH.png', dpr: dpr);
+    await zeigen(t, sieben);
+    await foto(t, 'sevenInchScreenshots/1_de-CH.png');
+    await zeigen(t, sieben, bereich: 'Solar');
+    await foto(t, 'sevenInchScreenshots/2_de-CH.png');
+    await zeigen(t, zehn);
+    await foto(t, 'tenInchScreenshots/1_de-CH.png');
+    await zeigen(t, zehn, bereich: 'Solar');
+    await foto(t, 'tenInchScreenshots/2_de-CH.png');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  }, skip: !play);
 }

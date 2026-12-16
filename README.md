@@ -58,6 +58,7 @@ flutter run -d macos                       # oder linux, windows, ein Handy
 flutter run -d macos --dart-define=RW_ATTRAPPE=1   # ohne Server, mit Vorführdaten (lib/attrappe.dart)
 flutter analyze && flutter test
 RW_FOTO=$HOME/Downloads flutter test test/bildschirmfoto_test.dart   # Bildschirmfotos
+RW_PLAY=1 flutter test test/bildschirmfoto_test.dart && sh fastlane/bilder.sh   # Bilder für Google Play
 ```
 
 Vor dem Commit `pubspec_overrides.yaml` entfernen und `flutter pub get` laufen lassen –
@@ -74,6 +75,7 @@ Vor dem Commit `pubspec_overrides.yaml` entfernen und `flutter pub get` laufen l
 | `linux/paket/` | Debian-Paket (`bauen.sh`, im Bau-Container `im-container.sh`), `paket.conf` = Vorlage für os-stationen |
 | `macos/installer/` | DMG (`bauen.sh`) |
 | `windows/installer/` | Inno-Setup-Installer |
+| `fastlane/metadata/android/de-CH/` | Google-Play-Eintrag (Texte, Symbol, Feature-Grafik, Bildschirmfotos); Ausfüllhilfe `docs/play-store.md` |
 | `.github/workflows/` | `app.yml` (Bau, Release) und `apps.yml` (an /apps) – die Arbeit macht rosenweg-basis |
 
 ## Veröffentlichen
