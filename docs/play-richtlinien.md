@@ -4,7 +4,8 @@ Stand 10.12.2026 (rosenweg_basis 0.17.0). Was Rosenweg Energie (`ch.rosenweg4303
 Berechtigungen und Vordergrund-Diensten hat, wozu, und was in der Play Console
 einzutragen ist. Vorlage: Rosenweg Messenger und Rosenweg Uhr
 (`docs/play-richtlinien.md`). Die Play-Richtlinien selbst (Vordergrund-Dienste,
-Datensicherheit) vor dem Einreichen nochmals lesen – Google ändert sie:
+Datensicherheit) vor dem Einreichen nochmals lesen – Google ändert sie. Store-Eintrag,
+Datensicherheit Punkt für Punkt und Altersfreigabe: [play-store.md](play-store.md).
 
 - Typen von Vordergrund-Diensten: <https://developer.android.com/develop/background-work/services/fgs/service-types>
 - Play-Erklärung der Vordergrund-Dienste: <https://support.google.com/googleplay/android-developer/answer/13392821>

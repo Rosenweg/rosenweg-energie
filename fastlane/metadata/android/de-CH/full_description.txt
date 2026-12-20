@@ -1,0 +1,33 @@
+Rosenweg Energie zeigt den Strom der Überbauung Rosenweg in 4303 Kaiseraugst (AG): die Solaranlage live und, nach der Anmeldung, die eigenen Stromzähler mit Verlauf und geschätzten Kosten.
+
+Die App ist für Bewohnerinnen, Bewohner, Eigentümerinnen und Eigentümer der Überbauung Rosenweg bestimmt. Die Konten vergibt die Siedlung; in der App selbst kann man kein Konto eröffnen.
+
+OHNE ANMELDUNG
+• Solaranlage live: Produktion, Verbrauch des Hauses und Einspeisung ins Netz
+• Eigenverbrauch in Prozent und die Zahlen von heute (produziert, selbst verbraucht, eingespeist)
+• Wohin der Strom geht: Wohnungen, Allgemeinstrom, Boiler mit Heizstab-Stand, Überschuss-Verbraucher
+• Widget «Solar jetzt» für den Startbildschirm
+
+MIT ROSENWEG-KONTO
+• Dein Zähler: Leistung jetzt, Verbrauch heute in kWh und geschätzten Franken, Anteil vom eigenen Dach
+• Zähler der Gemeinschaft, z. B. Allgemeinstrom
+• Verlauf nach Tag, Woche, Monat und Jahr, Prognose für Monat und Jahr
+• Phasen und alle Messwerte, Zähler vergleichen, Verbrauch als CSV
+• Kosten nach dem ZEV-Tarif des Hauses bzw. dem Strompreis der Gemeinde (ElCom) – Schätzungen, verbindlich ist die Rechnung in Rosenweg ZEV
+
+BENACHRICHTIGUNGEN
+• «Dein Zähler ist offline» und «Hoher Verbrauch» (z. B. ein vergessenes Heizgerät)
+• Meldungen der Heizstab-Regelung (ein, aus, neue Stufe)
+Die Benachrichtigungen lassen sich in den Android-Einstellungen jederzeit ausschalten.
+
+ANMELDEN
+Mit dem Rosenweg-Konto, der Rosenweg-Karte (NFC) oder per QR-Code. Ausschuss, Verwaltung und Technik sehen je nach Recht zusätzlich die Zähler ihrer Stockwerkeigentümergemeinschaft bzw. verwalten die Zähler.
+
+VORFÜHRUNG
+Wer kein Konto hat, kann mit «Vorführung ansehen» alle Funktionen mit erfundenen Zählern und Verbräuchen ausprobieren.
+
+DATEN
+Die Werte kommen von den eigenen Servern der Siedlung in der Schweiz. Keine Werbung, kein Tracking, keine Weitergabe an Dritte. Benachrichtigungen laufen über Firebase Cloud Messaging; dabei geht nur ein Hinweis ohne Inhalt an Google.
+
+Datenschutz: https://www.rosenweg4303.ch/datenschutz.html
+Quelltext (GPL-3.0): https://github.com/Rosenweg/rosenweg-energie
