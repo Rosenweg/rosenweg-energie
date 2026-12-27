@@ -12,7 +12,7 @@ const appAngaben = RosenwegApp(
   kennung: 'ch.rosenweg4303.energie',
   name: 'Rosenweg Energie',
   ordner: 'rosenweg-energie',
-  beschreibung: 'Strom live, Verbrauch, Kosten und die Solaranlage – für dein Haus am Rosenweg.',
+  beschreibung: 'Strom live, Verbrauch, Kosten und die Solaranlage – für Ihr Haus am Rosenweg.',
   quelle: 'https://github.com/Rosenweg/rosenweg-energie',
   logo: AssetImage('assets/logo/rosenweg-energie-512.png'),
   // Farbe des Anmeldeschirms wie der Logo-Grund (assets/logo/erzeugen.sh GRUPPE);

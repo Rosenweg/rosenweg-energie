@@ -205,7 +205,7 @@ class Tarif {
 
   /// Woher der Preis kommt, fuer die Person.
   String get quelleText => switch (quelle) {
-    'zev' => 'ZEV-Tarif deines Hauses',
+    'zev' => 'ZEV-Tarif Ihres Hauses',
     'elcom' => 'Strompreis der Gemeinde (ElCom)',
     _ => 'kein Tarif hinterlegt',
   };
@@ -290,7 +290,7 @@ class Warnung {
 
   /// Titel der Benachrichtigung.
   String get titel =>
-      regelung ? 'Heizstab' : (offline ? (eigen ? 'Dein Zähler ist offline' : 'Zähler offline') : 'Hoher Verbrauch');
+      regelung ? 'Heizstab' : (offline ? (eigen ? 'Ihr Zähler ist offline' : 'Zähler offline') : 'Hoher Verbrauch');
 
   /// Text der Benachrichtigung.
   String get meldung => regelung ? text : (offline ? '$name: seit einer Weile keine Messwerte.' : '$name: $text');

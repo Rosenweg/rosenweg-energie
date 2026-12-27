@@ -149,12 +149,12 @@ class _HauptZustand extends State<Haupt> {
               logo: logo,
               sitzung: s,
               inhalt: a.isEmpty
-                  ? const Center(child: Hinweis('Mit deiner Karte am Telefon anmelden, dann siehst du deinen Zähler.'))
+                  ? const Center(child: Hinweis('Mit Ihrer Karte am Telefon anmelden, dann sehen Sie Ihren Zähler.'))
                   : SolarAnsicht(
                       anlage: a.first,
                       live: _z.live,
                       unten: const Hinweis(
-                        'Mit deiner Karte am Telefon anmelden, dann siehst du hier auch deinen Zähler.',
+                        'Mit Ihrer Karte am Telefon anmelden, dann sehen Sie hier auch Ihren Zähler.',
                       ),
                     ),
             );

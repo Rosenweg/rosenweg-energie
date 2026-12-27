@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo/rosenweg-energie-512.png" width="96" alt="Logo"></p>
 <h1 align="center">Rosenweg Energie</h1>
-<p align="center">Strom live, Verbrauch, Kosten und die Solaranlage – für dein Haus am Rosenweg.</p>
+<p align="center">Strom live, Verbrauch, Kosten und die Solaranlage – für Ihr Haus am Rosenweg.</p>
 <p align="center"><a href="docs/anleitung.md">Anleitung</a> · <a href="https://www.rosenweg4303.ch/apps">Herunterladen</a></p>
 
 Angelegt mit `werkzeug/neue-app.sh` aus der App-Vorlage von

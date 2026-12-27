@@ -136,7 +136,7 @@ void main() {
     final off = w({'art': 'offline', 'eigen': false});
     expect(off.vergleichswert, 'aktiv');
     expect(off.titel, 'Zähler offline');
-    expect(w({'art': 'offline'}).titel, 'Dein Zähler ist offline');
+    expect(w({'art': 'offline'}).titel, 'Ihr Zähler ist offline');
     final ein = w({
       'art': 'regelung',
       'seit': '2026-12-16T10:05:00.000Z',
