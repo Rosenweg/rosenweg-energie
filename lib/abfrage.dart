@@ -22,12 +22,17 @@ import 'energie_api.dart';
 /// ersetzt die vorige des gleichen Zaehlers. Nicht gemeldet: der erste Stand
 /// nach dem Einrichten (`ereignis` null) und Meldungen, die schon aelter als
 /// [regelungHoechstens] sind (z. B. nach einem Update der App).
+///
+/// Was nicht mehr gilt, verschwindet still aus den Benachrichtigungen
+/// ([AktiveMeldungen]; Entscheid Stefan 27.12.2026). Warnung vorbei = weg.
 Future<void> energieAbfrage(HintergrundKontext k, {DateTime? jetzt}) async {
   final warnungen = await EnergieApi(k.sitzung.api).warnungen();
   final neu = (await Neuigkeiten(
     k.speicher,
     'warnungen',
   ).vergleichen({for (final w in warnungen) w.schluessel: w.vergleichswert})).toSet();
+  final meldungen = k.meldungen('warnungen');
+  await meldungen.abgleichen([for (final w in warnungen) 'warnung-${w.schluessel}']);
   final nun = jetzt ?? DateTime.now();
   for (final w in warnungen) {
     if (!neu.contains(w.schluessel)) continue;
@@ -35,8 +40,8 @@ Future<void> energieAbfrage(HintergrundKontext k, {DateTime? jetzt}) async {
       final seit = w.seit;
       if (w.ereignis == null || (seit != null && nun.difference(seit) > regelungHoechstens)) continue;
     }
-    await Benachrichtigung.zeigen(
-      id: Benachrichtigung.idFuer('warnung-${w.schluessel}'),
+    await meldungen.zeigen(
+      schluessel: 'warnung-${w.schluessel}',
       titel: w.titel,
       text: w.meldung,
       ziel: 'zaehler/${w.zaehler}',

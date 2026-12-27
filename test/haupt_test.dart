@@ -244,6 +244,10 @@ void main() {
     expect(b.ziel, 'zaehler/r9-1og1');
     await energieAbfrage(k);
     expect(Benachrichtigung.attrappe!.length, 1, reason: 'nichts doppelt');
+    // eine Warnung, die der Server nicht mehr nennt, verschwindet; die andere bleibt
+    await k.meldungen('warnungen').zeigen(schluessel: 'warnung-vorbei', titel: 'Vorbei', text: '');
+    await energieAbfrage(k);
+    expect(Benachrichtigung.attrappe!.map((x) => x.titel), ['Zähler offline']);
   });
 
   test('Abfrage: jede neue Heizstab-Meldung einmal, ohne die Warnung zu stoeren', () async {
