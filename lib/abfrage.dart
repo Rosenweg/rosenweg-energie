@@ -8,7 +8,7 @@ import 'energie_api.dart';
 /// will, am Computer alle 5 Minuten, solange die App laeuft. Nie auf
 /// geteilten Telefonen.
 ///
-///  * Bewohner: „Dein Zähler ist offline“, „Hoher Verbrauch“ fuer die
+///  * Bewohner: „Ihr Zähler ist offline“, „Hoher Verbrauch“ fuer die
 ///    eigenen Zaehler. Die Telegram-Waechter der Technik bleiben daneben.
 ///  * Technik (voller Zugriff): zusaetzlich „offline“ aller Zaehler.
 ///

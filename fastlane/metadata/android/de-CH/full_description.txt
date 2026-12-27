@@ -9,14 +9,14 @@ OHNE ANMELDUNG
 • Widget «Solar jetzt» für den Startbildschirm
 
 MIT ROSENWEG-KONTO
-• Dein Zähler: Leistung jetzt, Verbrauch heute in kWh und geschätzten Franken, Anteil vom eigenen Dach
+• Ihr Zähler: Leistung jetzt, Verbrauch heute in kWh und geschätzten Franken, Anteil vom eigenen Dach
 • Zähler der Gemeinschaft, z. B. Allgemeinstrom
 • Verlauf nach Tag, Woche, Monat und Jahr, Prognose für Monat und Jahr
 • Phasen und alle Messwerte, Zähler vergleichen, Verbrauch als CSV
 • Kosten nach dem ZEV-Tarif des Hauses bzw. dem Strompreis der Gemeinde (ElCom) – Schätzungen, verbindlich ist die Rechnung in Rosenweg ZEV
 
 BENACHRICHTIGUNGEN
-• «Dein Zähler ist offline» und «Hoher Verbrauch» (z. B. ein vergessenes Heizgerät)
+• «Ihr Zähler ist offline» und «Hoher Verbrauch» (z. B. ein vergessenes Heizgerät)
 • Meldungen der Heizstab-Regelung (ein, aus, neue Stufe)
 Die Benachrichtigungen lassen sich in den Android-Einstellungen jederzeit ausschalten.
 

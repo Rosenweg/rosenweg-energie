@@ -196,7 +196,7 @@ Section: utils
 Priority: optional
 Homepage: https://github.com/Rosenweg/rosenweg-energie
 Description: Rosenweg Energie
- Strom live, Verbrauch, Kosten und die Solaranlage – für dein Haus am Rosenweg.
+ Strom live, Verbrauch, Kosten und die Solaranlage – für Ihr Haus am Rosenweg.
  Mit dem Rosenweg-Konto anmelden (an den Stationen still mit der
  Domänenanmeldung). Auf den Stationen aktualisiert os-stationen das Paket,
  auf anderen Debian-Rechnern die App selbst (Quelle: /apps).

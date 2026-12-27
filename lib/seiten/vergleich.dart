@@ -55,7 +55,7 @@ class _VergleichZustand extends State<VergleichSeite> {
             if (s.hasError) return FehlerAnzeige.aus(s.error!, nochmals: () => setState(_laden));
             final w = s.data;
             if (w == null) return const SizedBox(height: 120, child: LadeAnzeige());
-            if (w.isEmpty) return const Hinweis('Wähle unten mindestens einen Zähler.');
+            if (w.isEmpty) return const Hinweis('Wählen Sie unten mindestens einen Zähler.');
             final max = w.values.fold<double>(0.001, (a, b) => a > b ? a : b);
             final sortiert = w.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
             return Card(

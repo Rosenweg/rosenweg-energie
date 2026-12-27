@@ -1,6 +1,6 @@
 # Rosenweg Energie – Anleitung
 
-Strom live, Verbrauch, Kosten und die Solaranlage – für dein Haus am Rosenweg.
+Strom live, Verbrauch, Kosten und die Solaranlage – für Ihr Haus am Rosenweg.
 
 ## Installieren
 
@@ -25,13 +25,13 @@ Telefon an – in der App gibt es dann kein „Abmelden“.
 
 Drei Bereiche, am Handy unten, an der Station links:
 
-- **Strom** – dein Zähler gross: Leistung jetzt, Verbrauch heute in kWh und
+- **Strom** – Ihr Zähler gross: Leistung jetzt, Verbrauch heute in kWh und
   geschätzten Franken, wie viel davon vom eigenen Dach kam. Darunter der
   Zähler der Gemeinschaft (z. B. Allgemeinstrom). Antippen öffnet den Zähler:
   Verlauf (Tag, Woche, Monat, Jahr), Prognose für Monat und Jahr, unter
   „Mehr“ die Phasen, alle Messwerte und der Export als CSV.
-- **Solar** – die Solaranlage deines Hauses live (nur wenn du dort einen
-  Zähler hast; sonst unter „Mehr“). Den Boiler regelt die SmartFox selbst, die
+- **Solar** – die Solaranlage Ihres Hauses live (nur wenn Sie dort einen
+  Zähler haben; sonst unter „Mehr“). Den Boiler regelt die SmartFox selbst, die
   App zeigt ihn nur.
 - **Mehr** – Zähler vergleichen, CSV, Rechnungen (öffnet Rosenweg ZEV) und je
   nach Recht Zähler-Technik und Zähler verwalten.
@@ -40,12 +40,12 @@ Drei Bereiche, am Handy unten, an der Station links:
 Strompreis der Gemeinde (ElCom). Es sind Schätzungen – verbindlich ist die
 Rechnung in Rosenweg ZEV.
 
-**Warnungen:** „Dein Zähler ist offline“ und „Hoher Verbrauch“ stehen oben in
+**Warnungen:** „Ihr Zähler ist offline“ und „Hoher Verbrauch“ stehen oben in
 „Strom“ und kommen als Benachrichtigung (Handy etwa alle 15 Minuten, Computer
 solange die App läuft). Die Technik bekommt ihre Meldungen weiterhin auch über
 Telegram.
 
-**Heizstab:** Gehört dir (oder deiner Gemeinschaft) der Heizstab-Zähler, zeigt
+**Heizstab:** Gehört Ihnen (oder Ihrer Gemeinschaft) der Heizstab-Zähler, zeigt
 seine Karte den Stand jetzt („35 % · 1.1 kW“ oder „aus“). Schaltet die Regelung
 ihn ein oder aus oder auf eine andere 5-%-Stufe, kommt eine Benachrichtigung
 „Heizstab“ (keine Warnung; die neue ersetzt die vorige).
@@ -69,7 +69,7 @@ Minuten neu, „↻“ sofort.
 | Ausschuss, Verwaltung mit Energie-Monitor | alle Zähler der eigenen STWEG | blau |
 | Technik, Präsident, Recht Energie-Konfiguration | alles, Zähler verwalten | grün |
 
-**Geteilte Telefone:** Ohne Karte nur die Solaranlage; mit Karte deine Zähler.
+**Geteilte Telefone:** Ohne Karte nur die Solaranlage; mit Karte Ihre Zähler.
 Zähler verwalten und Zähler-Technik gibt es dort nicht, Benachrichtigungen auch
 nicht.
 

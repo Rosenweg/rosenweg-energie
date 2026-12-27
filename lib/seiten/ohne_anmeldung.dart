@@ -59,9 +59,9 @@ class _OhneAnmeldungZustand extends State<OhneAnmeldung> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Dein eigener Strom', style: Theme.of(context).textTheme.titleMedium),
+          Text('Ihr eigener Strom', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
-          const Text('Melde dich an, dann siehst du deinen Zähler: jetzt, heute, Verlauf und die geschätzten Kosten.'),
+          const Text('Melden Sie sich an, dann sehen Sie Ihren Zähler: jetzt, heute, Verlauf und die geschätzten Kosten.'),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: widget.sitzung.anmeldungZeigen,

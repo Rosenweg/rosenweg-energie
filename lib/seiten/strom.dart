@@ -37,7 +37,7 @@ class StromSeite extends StatelessWidget {
       if (u == null) {
         final f = zustand.fehler;
         if (f != null) return FehlerAnzeige.aus(f, nochmals: zustand.auffrischen);
-        return const LadeAnzeige(text: 'Lade deine Zähler …');
+        return const LadeAnzeige(text: 'Lade Ihre Zähler …');
       }
       final alle = [for (final z in u.zaehler) zustand.live.zaehler(z.id) ?? z];
       final meine = alle.where((z) => z.persoenlich).toList();
@@ -101,10 +101,10 @@ class _KeinZaehler extends StatelessWidget {
           children: [
             Icon(Icons.electric_meter_outlined, size: 48, color: f.onSurfaceVariant),
             const SizedBox(height: 12),
-            Text('Dir ist noch kein Zähler zugeordnet', style: t.titleMedium, textAlign: TextAlign.center),
+            Text('Ihnen ist noch kein Zähler zugeordnet', style: t.titleMedium, textAlign: TextAlign.center),
             const SizedBox(height: 4),
             Text(
-              'Die Technik ordnet die Zähler den Wohnungen zu. Melde dich bei ihr, wenn du deinen Strom hier sehen möchtest.',
+              'Die Technik ordnet die Zähler den Wohnungen zu. Melden Sie sich bei ihr, wenn Sie Ihren Strom hier sehen möchten.',
               style: t.bodyMedium?.copyWith(color: f.onSurfaceVariant),
               textAlign: TextAlign.center,
             ),

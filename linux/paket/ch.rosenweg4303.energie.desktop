@@ -2,7 +2,7 @@
 Type=Application
 Version=1.0
 Name=Rosenweg Energie
-Comment=Strom live, Verbrauch, Kosten und die Solaranlage – für dein Haus am Rosenweg.
+Comment=Strom live, Verbrauch, Kosten und die Solaranlage – für Ihr Haus am Rosenweg.
 Exec=rosenweg-energie
 # Name im Symbol-Thema (hicolor), kein Pfad.
 Icon=rosenweg-energie

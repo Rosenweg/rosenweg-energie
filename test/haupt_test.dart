@@ -152,11 +152,11 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Solaranlage Rosenweg 9'), findsOneWidget);
     await t.scrollUntilVisible(
-      find.textContaining('Mit deiner Karte am Telefon anmelden'),
+      find.textContaining('Mit Ihrer Karte am Telefon anmelden'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.textContaining('Mit deiner Karte am Telefon anmelden'), findsOneWidget);
+    expect(find.textContaining('Mit Ihrer Karte am Telefon anmelden'), findsOneWidget);
     expect(find.text('Wohnung EG links'), findsNothing);
     expect(find.text('Mehr'), findsNothing);
     await ende(t);
